@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import SearchSpotlight from "./SearchSpotlight";
 import Flyout from "./Flyout";
+import AccountMenu from "@/components/auth/AccountMenu";
 
 type Genre = { id: number; name: string; slug: string };
 
@@ -67,8 +68,11 @@ export default function Header({ genres }: { genres: Genre[] }) {
           <Link href="/truyen" className={navItem}>Tất cả truyện</Link>
         </nav>
 
-        <div className="hidden w-60 justify-self-end lg:block xl:w-72">
-          <SearchSpotlight />
+        <div className="hidden items-center gap-2 justify-self-end lg:flex">
+          <div className="w-44 xl:w-60">
+            <SearchSpotlight />
+          </div>
+          <AccountMenu />
         </div>
 
         {/* Mobile menu */}
@@ -87,6 +91,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
             </div>
             <p className="mb-1 mt-5 px-3 text-xs text-fog">Thể loại</p>
             <GenreList genres={genres} />
+            <AccountMenu className="mt-5 border-t border-tide pt-4" />
           </div>
         </Flyout>
       </div>

@@ -43,3 +43,28 @@ model Chapter {
 
   @@unique([storyId, number])
 }
+
+// Tài khoản người đọc (khác với đăng nhập quản trị bằng ADMIN_PASSWORD).
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique
+  name          String
+  passwordHash  String         // scrypt, xem src/lib/auth/password.ts
+  createdAt     DateTime       @default(now())
+  refreshTokens RefreshToken[]
+}
+
+// Chỉ lưu hash của refresh token. Mỗi lần làm mới thì token cũ bị thu hồi, token mới cùng `family`.
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  family    String    // mọi token sinh ra từ một lần đăng nhập
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([family])
+}
