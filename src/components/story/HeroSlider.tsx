@@ -48,9 +48,9 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
           >
             <StoryCover id={s.id} title={s.title} coverUrl={s.coverUrl} large bare />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent p-5 pt-20 md:p-10">
-              <h2 className="mb-3 max-w-3xl font-display text-5xl leading-[0.95] [text-wrap:balance] md:text-7xl">{s.title}</h2>
-              <p className="line-clamp-2 max-w-xl text-sm leading-relaxed text-bone/80 md:text-base">{s.summary}</p>
-              <span className="mt-4 inline-block rounded-md bg-lantern px-5 py-2.5 text-sm font-semibold text-white">
+              <h2 className="mb-3 max-w-3xl motion-safe:animate-emerge font-display text-5xl leading-[0.95] [text-wrap:balance] md:text-7xl">{s.title}</h2>
+              <p className="line-clamp-2 max-w-xl motion-safe:animate-fade-late text-sm leading-relaxed text-bone/80 md:text-base">{s.summary}</p>
+              <span className="mt-4 inline-block rounded-md bg-lantern motion-safe:animate-fade-late px-5 py-2.5 text-sm font-semibold text-white">
                 Đọc truyện
               </span>
             </div>
@@ -65,13 +65,13 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
               onClick={() => go(i)}
               aria-label={`Xem truyện ${i + 1}: ${s.title}`}
               aria-current={i === active}
-              className={`h-1.5 rounded-full transition-all ${i === active ? "w-8 bg-wisp" : "w-3 bg-bone/30 hover:bg-bone/60"}`}
+              className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ease-out ${i === active ? "w-8 bg-wisp" : "w-3 bg-bone/30 hover:bg-bone/60"}`}
             />
           ))}
           <button
             onClick={() => setPaused((p) => !p)}
             aria-label={paused ? "Tiếp tục tự chuyển banner" : "Tạm dừng tự chuyển banner"}
-            className="-my-2 ml-1 grid size-8 place-items-center rounded-full text-bone/60 hover:bg-bone/10 hover:text-bone"
+            className="press -my-2 ml-1 grid size-8 place-items-center rounded-full text-bone/60 hover:bg-bone/10 hover:text-bone"
           >
             <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
               <path fill="currentColor" d={paused ? "M4 2.5v11l9-5.5z" : "M4 2.5h3v11H4zm5 0h3v11H9z"} />

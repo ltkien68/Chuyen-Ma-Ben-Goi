@@ -39,7 +39,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
     localStorage.setItem("reader", JSON.stringify({ theme: t, size: s }));
   };
 
-  const btn = "flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-fog hover:text-bone aria-disabled:pointer-events-none aria-disabled:opacity-30";
+  const btn = "press flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-fog hover:text-bone aria-disabled:pointer-events-none aria-disabled:opacity-30";
 
   return (
     <div className={`min-h-dvh transition-colors ${THEMES[theme].className}`}>
@@ -58,12 +58,12 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
       </article>
 
       {showSettings && (
-        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm rounded-xl border border-tide bg-abyss p-4 text-bone shadow-2xl shadow-black">
+        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm origin-bottom rounded-xl transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0 border border-tide bg-abyss p-4 text-bone shadow-2xl shadow-black">
           <p className="mb-2 text-xs text-fog">Cỡ chữ</p>
           <div className="flex items-center gap-3">
-            <button onClick={() => save({ size: SIZES[Math.max(0, SIZES.indexOf(size) - 1)] })} className="size-10 rounded-md bg-tide" aria-label="Giảm cỡ chữ">A-</button>
+            <button onClick={() => save({ size: SIZES[Math.max(0, SIZES.indexOf(size) - 1)] })} className="press size-10 rounded-md bg-tide" aria-label="Giảm cỡ chữ">A-</button>
             <span className="flex-1 text-center text-sm">{size}px</span>
-            <button onClick={() => save({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + 1)] })} className="size-10 rounded-md bg-tide" aria-label="Tăng cỡ chữ">A+</button>
+            <button onClick={() => save({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + 1)] })} className="press size-10 rounded-md bg-tide" aria-label="Tăng cỡ chữ">A+</button>
           </div>
           <p className="mb-2 mt-4 text-xs text-fog">Nền</p>
           <div className="flex gap-2">
@@ -72,7 +72,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
                 key={t}
                 onClick={() => save({ theme: t })}
                 aria-pressed={theme === t}
-                className={`flex-1 rounded-md border py-2 text-sm ${theme === t ? "border-wisp text-wisp" : "border-tide"}`}
+                className={`press flex-1 rounded-md border py-2 text-sm ${theme === t ? "border-wisp text-wisp" : "border-tide"}`}
               >
                 {THEMES[t].label}
               </button>

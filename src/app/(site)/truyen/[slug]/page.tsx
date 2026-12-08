@@ -48,7 +48,7 @@ export default async function StoryPage({ params }: Props) {
           {first && (
             <Link
               href={`/truyen/${story.slug}/chuong-${first.number}`}
-              className="mt-6 inline-block rounded-md bg-lantern px-6 py-3 font-semibold text-white hover:bg-blue-500"
+              className="press mt-6 inline-block rounded-md bg-lantern px-6 py-3 font-semibold text-white hover:bg-blue-500"
             >
               Đọc từ đầu
             </Link>

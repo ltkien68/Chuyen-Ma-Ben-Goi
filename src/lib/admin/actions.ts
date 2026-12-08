@@ -1,0 +1,130 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/db";
+import { slugify } from "@/lib/slug";
+import { checkPassword, endSession, requireAdmin, startSession } from "./auth";
+
+export type FormState = { error?: string; saved?: boolean };
+
+const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
+const toId = (v: unknown) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+// Trang công khai được cache 5 phút; xóa cache toàn site để thay đổi hiện ngay.
+const refreshSite = () => revalidatePath("/", "layout");
+
+/* ---------- Đăng nhập ---------- */
+
+export async function login(_: FormState, fd: FormData): Promise<FormState> {
+  if (!process.env.ADMIN_PASSWORD) return { error: "Chưa đặt ADMIN_PASSWORD trong file .env." };
+  if (!checkPassword(String(fd.get("password") ?? ""))) {
+    await new Promise((r) => setTimeout(r, 800)); // làm chậm việc dò mật khẩu
+    return { error: "Sai mật khẩu. Kiểm tra lại ADMIN_PASSWORD trong file .env." };
+  }
+  await startSession();
+  redirect("/quan-tri");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/quan-tri/dang-nhap");
+}
+
+/* ---------- Truyện ---------- */
+
+export async function saveStory(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const id = toId(fd.get("id"));
+  const title = text(fd, "title");
+  const summary = text(fd, "summary");
+  const author = text(fd, "author") || "Chuyện Ma Bên Gối";
+  const coverUrl = text(fd, "coverUrl") || null;
+  const slug = slugify(text(fd, "slug") || title);
+  const featured = fd.get("featured") === "on";
+  const genreIds = fd.getAll("genres").map(toId).filter((n): n is number => n !== null);
+
+  if (!title) return { error: "Nhập tiêu đề truyện." };
+  if (title.length > 200) return { error: "Tiêu đề dài quá 200 ký tự." };
+  if (!summary) return { error: "Nhập tóm tắt để người đọc biết truyện nói về gì." };
+  if (!slug) return { error: "Đường dẫn phải có ít nhất một chữ cái hoặc số." };
+  if (coverUrl && !/^https?:\/\/\S+$/i.test(coverUrl)) return { error: "Link ảnh bìa phải bắt đầu bằng http:// hoặc https://" };
+
+  const data = { title, summary, author, coverUrl, slug, featured };
+  const genres = genreIds.map((gid) => ({ id: gid }));
+  let savedId: number;
+  try {
+    const story = id
+      ? await prisma.story.update({ where: { id }, data: { ...data, genres: { set: genres } } })
+      : await prisma.story.create({ data: { ...data, genres: { connect: genres } } });
+    savedId = story.id;
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
+      return { error: `Đường dẫn "${slug}" đã có truyện khác dùng. Đổi đường dẫn hoặc tiêu đề.` };
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2025")
+      return { error: "Truyện này không còn tồn tại, có thể đã bị xóa." };
+    throw e;
+  }
+  refreshSite();
+  if (!id) redirect(`/quan-tri/truyen/${savedId}`); // truyện mới: sang trang sửa để thêm chương
+  return { saved: true };
+}
+
+export async function deleteStory(id: number) {
+  await requireAdmin();
+  const storyId = toId(id);
+  if (storyId) await prisma.story.deleteMany({ where: { id: storyId } }); // chương bị xóa theo (onDelete: Cascade)
+  refreshSite();
+  redirect("/quan-tri");
+}
+
+/* ---------- Chương ---------- */
+
+export async function saveChapter(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const storyId = toId(fd.get("storyId"));
+  const id = toId(fd.get("id"));
+  const title = text(fd, "title");
+  const content = String(fd.get("content") ?? "").replace(/\r\n/g, "\n").trim();
+
+  if (!storyId) return { error: "Thiếu truyện của chương này." };
+  if (!title) return { error: "Nhập tên chương." };
+  if (!content) return { error: "Chương chưa có nội dung." };
+
+  if (id) {
+    const { count } = await prisma.chapter.updateMany({ where: { id, storyId }, data: { title, content } });
+    if (!count) return { error: "Chương này không còn tồn tại, có thể đã bị xóa." };
+  } else {
+    const last = await prisma.chapter.findFirst({ where: { storyId }, orderBy: { number: "desc" }, select: { number: true } });
+    await prisma.chapter.create({ data: { storyId, title, content, number: (last?.number ?? 0) + 1 } });
+    // Có chương mới thì truyện được tính là vừa cập nhật.
+    await prisma.story.update({ where: { id: storyId }, data: { updatedAt: new Date() } });
+  }
+  refreshSite();
+  redirect(`/quan-tri/truyen/${storyId}`);
+}
+
+export async function deleteChapter(storyId: number, chapterId: number) {
+  await requireAdmin();
+  const sid = toId(storyId);
+  const cid = toId(chapterId);
+  const removed = sid && cid ? await prisma.chapter.findFirst({ where: { id: cid, storyId: sid } }) : null;
+  if (removed) {
+    // Dồn số các chương phía sau lên 1 để không bị hổng (Phần 1, Phần 3...).
+    // Tăng dần từng chương để không đụng ràng buộc unique (storyId, number).
+    const after = await prisma.chapter.findMany({
+      where: { storyId: removed.storyId, number: { gt: removed.number } },
+      orderBy: { number: "asc" },
+      select: { id: true, number: true },
+    });
+    await prisma.$transaction([
+      prisma.chapter.delete({ where: { id: removed.id } }),
+      ...after.map((c) => prisma.chapter.update({ where: { id: c.id }, data: { number: c.number - 1 } })),
+    ]);
+  }
+  refreshSite();
+  redirect(`/quan-tri/truyen/${sid ?? ""}`);
+}

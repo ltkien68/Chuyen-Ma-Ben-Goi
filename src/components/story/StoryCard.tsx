@@ -6,7 +6,7 @@ export default function StoryCard({ story, rank }: { story: StoryCardData; rank?
   const genre = story.genres[0];
   return (
     <Link href={`/truyen/${story.slug}`} className="group block">
-      <div className="aspect-[3/4] overflow-hidden rounded-lg border border-tide transition group-hover:border-wisp">
+      <div className="aspect-[3/4] overflow-hidden rounded-lg border border-tide transition-colors duration-200 group-hover:border-wisp">
         <StoryCover id={story.id} title={story.title} coverUrl={story.coverUrl} />
       </div>
       <div className="mt-3 flex items-start gap-3">

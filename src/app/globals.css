@@ -9,10 +9,27 @@
   --color-wisp: #8db3ff;       /* chữ nhấn */
   --color-bone: #dde5f2;       /* chữ chính */
   --color-fog: #7d8ba6;        /* chữ phụ */
+  --color-ember: #f0707a;      /* chỉ dùng cho xóa và lỗi */
 
   --font-display: var(--font-grenze), serif;
   --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
   --font-read: var(--font-literata), Georgia, serif;
+
+  /* Easing mạnh dùng chung: vào/ra màn hình dùng ease-out, di chuyển trên màn hình dùng ease-in-out */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Đường cong menu của apple.com (globalnav flyout) */
+  --ease-apple: cubic-bezier(0.4, 0, 0.6, 1);
+
+  /* Tiêu đề banner hiện ra từ sương: chỉ chạy một lần khi tải trang */
+  --animate-emerge: emerge 900ms var(--ease-out) both;
+  --animate-fade-late: fade-in 500ms var(--ease-out) 250ms both;
+  @keyframes emerge {
+    from { opacity: 0; filter: blur(10px); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
 }
 
 html {
@@ -37,6 +54,12 @@ body {
   width: min(100%, calc((100% + 72rem) / 2));
   margin-inline: auto;
   padding-inline: 1rem;
+}
+
+/* Phản hồi khi nhấn nút: thu nhẹ ngay lúc bấm */
+@utility press {
+  transition: transform 160ms var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
 }
 
 /* Ẩn thanh cuộn ngang của banner trượt */
