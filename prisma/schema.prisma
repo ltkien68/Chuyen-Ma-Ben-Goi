@@ -27,6 +27,7 @@ model Story {
   updatedAt  DateTime  @updatedAt
   genres     Genre[]
   chapters   Chapter[]
+  readers    ReadingProgress[]
 
   @@index([createdAt])
   @@index([views])
@@ -52,6 +53,7 @@ model User {
   passwordHash  String         // scrypt, xem src/lib/auth/password.ts
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
+  reading       ReadingProgress[]
 }
 
 // Chỉ lưu hash của refresh token. Mỗi lần làm mới thì token cũ bị thu hồi, token mới cùng `family`.
@@ -67,4 +69,17 @@ model RefreshToken {
 
   @@index([userId])
   @@index([family])
+}
+
+// Chương gần nhất người đọc đã mở của mỗi truyện, cho mục "Đang đọc dở".
+model ReadingProgress {
+  userId    Int
+  storyId   Int
+  chapter   Int      // số thứ tự chương (Chapter.number)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@index([userId, updatedAt])
 }

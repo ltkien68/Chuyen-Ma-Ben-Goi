@@ -2,6 +2,7 @@ import Link from "next/link";
 import HeroSlider from "@/components/story/HeroSlider";
 import SectionHeading from "@/components/story/SectionHeading";
 import StoryGrid from "@/components/story/StoryGrid";
+import ContinueReading from "@/components/story/ContinueReading";
 import { getFeatured, getHot, getLatest } from "@/lib/queries";
 
 export default async function HomePage() {
@@ -10,6 +11,8 @@ export default async function HomePage() {
   return (
     <div className="site-container space-y-16 py-8 md:space-y-24 md:py-12">
       {featured.length > 0 && <HeroSlider slides={featured} />}
+
+      <ContinueReading />
 
       <section>
         <SectionHeading title="Truyện mới nhất" note="Những câu chuyện vừa được kể">

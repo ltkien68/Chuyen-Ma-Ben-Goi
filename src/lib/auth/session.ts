@@ -86,19 +86,19 @@ async function rotate(): Promise<SessionUser | null> {
   if (!row) return clearCookies().then(() => null);
 
   if (row.revokedAt) {
-    if (Date.now() - row.revokedAt.getTime() > REUSE_GRACE_MS) {
-      await prisma.refreshToken.updateMany({ where: { family: row.family, revokedAt: null }, data: { revokedAt: new Date() } });
-      await clearCookies();
-    }
+    // Vừa bị request song song làm mới: vẫn nhận người dùng cho request này, cookie mới do request kia gửi về.
+    if (Date.now() - row.revokedAt.getTime() <= REUSE_GRACE_MS) return { id: row.user.id, name: row.user.name };
+    await prisma.refreshToken.updateMany({ where: { family: row.family, revokedAt: null }, data: { revokedAt: new Date() } });
+    await clearCookies();
     return null;
   }
   if (row.expiresAt < new Date()) return clearCookies().then(() => null);
 
   // Chỉ một request thắng khi 2 request cùng làm mới bằng một token.
-  const { count } = await prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
-  if (count === 0) return null;
-
   const user = { id: row.user.id, name: row.user.name };
+  const { count } = await prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  if (count === 0) return user; // request song song đã làm mới trước, xem nhánh ân hạn ở trên
+
   await setCookies(user, await newRefreshToken(user.id, row.family));
   return user;
 }

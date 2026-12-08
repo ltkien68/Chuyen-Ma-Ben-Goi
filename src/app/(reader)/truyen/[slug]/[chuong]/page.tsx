@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import ReaderShell from "@/components/reader/ReaderShell";
+import SaveProgress from "@/components/reader/SaveProgress";
 import { addView, getChapter } from "@/lib/queries";
 
 type Props = { params: Promise<{ slug: string; chuong: string }> };
@@ -51,6 +52,7 @@ export default async function ChapterPage({ params }: Props) {
       <p className="mt-12 text-center text-sm opacity-60">
         {next ? "Hết phần này." : "Hết truyện."}
       </p>
+      <SaveProgress storyId={story.id} chapter={chapter.number} />
     </ReaderShell>
   );
 }
