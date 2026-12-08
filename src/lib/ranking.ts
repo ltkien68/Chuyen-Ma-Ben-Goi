@@ -26,17 +26,10 @@ export async function userTags(userId: number): Promise<GenreTag[]> {
 
 export type Ranked = { rank: number; name: string; avatar: string | null; tag: string | null; value: number };
 
-// Đầu tháng theo giờ Việt Nam (UTC+7), đổi ra thời điểm UTC để so với readAt.
-function monthStartVN(now = new Date()) {
-  const vn = new Date(now.getTime() + 7 * 3600_000);
-  return new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), 1) - 7 * 3600_000);
-}
-
-/** Top 10 người đọc nhiều chương nhất, mọi thời gian hoặc tháng này. */
-export async function topReaders(period: "all" | "month"): Promise<Ranked[]> {
+/** Top 10 người đọc nhiều chương nhất, mọi thời gian. */
+export async function topReaders(): Promise<Ranked[]> {
   const rows = await prisma.chapterRead.groupBy({
     by: ["userId"],
-    where: period === "month" ? { readAt: { gte: monthStartVN() } } : undefined,
     _count: { _all: true },
     orderBy: [{ _count: { chapterId: "desc" } }, { userId: "asc" }],
     take: 10,
@@ -94,5 +87,3 @@ export async function userReadDays(userId: number) {
   const rows = await prisma.readDay.findMany({ where: { userId }, select: { day: true, chapters: true } });
   return rows.map((r) => ({ day: r.day.toISOString().slice(0, 10), chapters: r.chapters }));
 }
-
-export { monthStartVN as _monthStartVN }; // cho bài tự kiểm tra

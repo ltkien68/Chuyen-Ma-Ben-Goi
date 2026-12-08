@@ -12,20 +12,17 @@ export const metadata: Metadata = { title: "Xếp hạng người đọc" };
 type Props = { searchParams: Promise<{ ky?: string }> };
 
 const TABS = [
-  { value: "tat-ca", label: "Mọi lúc", href: "/xep-hang" },
-  { value: "thang", label: "Tháng này", href: "/xep-hang?ky=thang" },
+  { value: "tat-ca", label: "Chương đã đọc", href: "/xep-hang" },
   { value: "chuoi", label: "Chuỗi ngày đọc", href: "/xep-hang?ky=chuoi" },
 ];
 
 const NOTE = {
   "tat-ca": "Top 10 người đọc nhiều chương nhất",
-  thang: "Top 10 người đọc nhiều chương nhất tháng này",
   chuoi: "Top 10 chuỗi ngày đọc liên tiếp đang giữ",
 };
 
 const EMPTY = {
   "tat-ca": "Chưa ai đọc chương nào.",
-  thang: "Tháng này chưa ai đọc chương nào.",
   chuoi: "Chưa ai giữ được chuỗi ngày đọc.",
 };
 
@@ -33,8 +30,8 @@ const MEDAL = ["text-amber-300", "text-zinc-300", "text-orange-400"];
 
 export default async function RankingPage({ searchParams }: Props) {
   const q = (await searchParams).ky;
-  const ky = q === "thang" || q === "chuoi" ? q : "tat-ca";
-  const rows = ky === "chuoi" ? await topStreaks() : await topReaders(ky === "thang" ? "month" : "all");
+  const ky = q === "chuoi" ? q : "tat-ca"; // link cũ ?ky=thang rơi về tab chương
+  const rows = ky === "chuoi" ? await topStreaks() : await topReaders();
 
   return (
     <div className="site-container py-10 md:py-14">
