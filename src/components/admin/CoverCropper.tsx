@@ -25,6 +25,7 @@ export default function CoverCropper({
   round?: boolean;
 }) {
   const [OUT_W, OUT_H] = out;
+  const wide = OUT_W > OUT_H; // ảnh ngang (banner) cần khung rộng mới căn được
   const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
@@ -108,7 +109,7 @@ export default function CoverCropper({
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="fixed inset-0 z-50 grid place-items-center bg-ink/80 p-4 backdrop-blur-md transition-opacity duration-200 ease-out starting:opacity-0"
     >
-      <div className="w-full max-w-sm rounded-xl border border-tide bg-abyss p-5 shadow-2xl shadow-black transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0">
+      <div className={`w-full ${wide ? "max-w-2xl" : "max-w-sm"} rounded-xl border border-tide bg-abyss p-5 shadow-2xl shadow-black transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0`}>
         <p className="text-sm font-medium">{title}</p>
         <p className="mt-1 text-xs text-fog">Kéo ảnh để chọn phần giữ lại. Lăn chuột hoặc dùng thanh trượt để phóng to.</p>
 
@@ -134,7 +135,7 @@ export default function CoverCropper({
             } else if (e.key === "+" || e.key === "=") zoomTo(view.zoom * 1.1);
             else if (e.key === "-") zoomTo(view.zoom / 1.1);
           }}
-          className={`relative mx-auto mt-4 w-[min(16rem,70vw)] cursor-grab touch-none overflow-hidden bg-ink outline-offset-4 select-none active:cursor-grabbing ${round ? "rounded-full" : "rounded-lg"}`}
+          className={`relative mx-auto mt-4 ${wide ? "w-full" : "w-[min(16rem,70vw)]"} cursor-grab touch-none overflow-hidden bg-ink outline-offset-4 select-none active:cursor-grabbing ${round ? "rounded-full" : "rounded-lg"}`}
           style={{ aspectRatio: `${OUT_W} / ${OUT_H}` }}
         >
           {src && (

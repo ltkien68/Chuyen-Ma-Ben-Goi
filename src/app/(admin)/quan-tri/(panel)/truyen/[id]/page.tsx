@@ -28,7 +28,7 @@ export default async function EditStoryPage({ params }: Props) {
 
       {/* Chỉ gửi các trường form cần, không gửi nội dung chương xuống trình duyệt */}
       <StoryForm
-        story={{ id: story.id, title: story.title, slug: story.slug, summary: story.summary, author: story.author, coverUrl: story.coverUrl, featured: story.featured, genres: story.genres }}
+        story={{ id: story.id, title: story.title, slug: story.slug, summary: story.summary, author: story.author, coverUrl: story.coverUrl, bannerUrl: story.bannerUrl, featured: story.featured, genres: story.genres }}
         genres={genres}
       />
 

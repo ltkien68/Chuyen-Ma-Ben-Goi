@@ -6,7 +6,7 @@ import StoryCover from "./StoryCover";
 
 const AUTOPLAY_MS = 20_000;
 
-type Slide = { id: number; slug: string; title: string; summary: string; coverUrl: string | null };
+type Slide = { id: number; slug: string; title: string; summary: string; coverUrl: string | null; bannerUrl: string | null };
 
 export default function HeroSlider({ slides }: { slides: Slide[] }) {
   const track = useRef<HTMLDivElement>(null);
@@ -46,7 +46,11 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
             href={`/truyen/${s.slug}`}
             className="relative block aspect-[4/5] w-full shrink-0 snap-start sm:aspect-[16/7]"
           >
-            <StoryCover id={s.id} title={s.title} coverUrl={s.coverUrl} large bare />
+            {/* Màn rộng (16:7) dùng ảnh banner ngang nếu có; điện thoại (4:5) vẫn dùng ảnh bìa dọc. */}
+            <picture className="block size-full">
+              {s.bannerUrl && <source media="(min-width: 640px)" srcSet={s.bannerUrl} />}
+              <StoryCover id={s.id} title={s.title} coverUrl={s.coverUrl ?? s.bannerUrl} large bare />
+            </picture>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent p-5 pt-20 md:p-10">
               <h2 className="mb-3 max-w-3xl motion-safe:animate-emerge font-display text-5xl leading-[0.95] [text-wrap:balance] md:text-7xl">{s.title}</h2>
               <p className="line-clamp-2 max-w-xl motion-safe:animate-fade-late text-sm leading-relaxed text-bone/80 md:text-base">{s.summary}</p>

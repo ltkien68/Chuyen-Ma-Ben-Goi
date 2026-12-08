@@ -22,6 +22,7 @@ model Story {
   summary    String
   author     String    @default("Chuyện Ma Bên Gối")
   coverUrl   String?
+  bannerUrl  String?   // ảnh ngang 16:7 cho banner trang chủ trên màn rộng
   featured   Boolean   @default(false) // hiện ở banner trang chủ
   views      Int       @default(0)
   createdAt  DateTime  @default(now())

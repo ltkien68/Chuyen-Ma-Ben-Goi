@@ -61,6 +61,7 @@ export async function saveStory(_: FormState, fd: FormData): Promise<FormState> 
   const summary = text(fd, "summary");
   const author = text(fd, "author") || "Chuyện Ma Bên Gối";
   const coverUrl = text(fd, "coverUrl") || null;
+  const bannerUrl = text(fd, "bannerUrl") || null;
   const slug = slugify(text(fd, "slug") || title);
   const featured = fd.get("featured") === "on";
   const genreIds = fd.getAll("genres").map(toId).filter((n): n is number => n !== null);
@@ -70,8 +71,9 @@ export async function saveStory(_: FormState, fd: FormData): Promise<FormState> 
   if (!summary) return { error: "Nhập tóm tắt để người đọc biết truyện nói về gì." };
   if (!slug) return { error: "Đường dẫn phải có ít nhất một chữ cái hoặc số." };
   if (coverUrl && !/^https?:\/\/\S+$/i.test(coverUrl)) return { error: "Link ảnh bìa phải bắt đầu bằng http:// hoặc https://" };
+  if (bannerUrl && !/^https?:\/\/\S+$/i.test(bannerUrl)) return { error: "Link ảnh banner phải bắt đầu bằng http:// hoặc https://" };
 
-  const data = { title, summary, author, coverUrl, slug, featured };
+  const data = { title, summary, author, coverUrl, bannerUrl, slug, featured };
   const genres = genreIds.map((gid) => ({ id: gid }));
   let savedId: number;
   try {

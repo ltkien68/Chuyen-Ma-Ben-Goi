@@ -42,7 +42,7 @@ export function getFeatured() {
     where: { featured: true },
     orderBy: { createdAt: "desc" },
     take: 5,
-    select: { ...cardSelect, summary: true },
+    select: { ...cardSelect, summary: true, bannerUrl: true },
   });
 }
 
