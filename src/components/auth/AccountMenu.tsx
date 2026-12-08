@@ -48,6 +48,13 @@ export default function AccountMenu({ inline = false, className = "" }: { inline
 
   if (user === undefined) return <div className={`size-9 ${className}`} aria-hidden="true" />;
 
+  if (!user && inline)
+    return (
+      <div className={className}>
+        <Link href="/dang-nhap" className="block rounded-md bg-tide px-3 py-2.5 text-center text-sm font-medium">Đăng nhập</Link>
+      </div>
+    );
+
   if (!user)
     return (
       <Link href="/dang-nhap" className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-bone/85 hover:bg-tide hover:text-wisp ${className}`}>
