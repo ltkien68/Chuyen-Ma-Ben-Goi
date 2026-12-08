@@ -60,7 +60,7 @@ export default async function StoryPage({ params }: Props) {
           <h2 className="mt-10 text-lg font-semibold">Danh sách chương</h2>
           <ol className="mt-3 divide-y divide-tide rounded-lg border border-tide">
             {story.chapters.map((c) => (
-              <li key={c.number}>
+              <li key={c.number} className="reveal">
                 <Link
                   href={`/truyen/${story.slug}/chuong-${c.number}`}
                   className="flex gap-4 px-4 py-3 text-sm hover:bg-abyss hover:text-wisp"
@@ -76,7 +76,7 @@ export default async function StoryPage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="mt-20">
-          <h2 className="mb-6 font-display text-4xl">Truyện cùng thể loại</h2>
+          <h2 className="reveal mb-6 font-display text-4xl">Truyện cùng thể loại</h2>
           <StoryGrid stories={related} />
         </section>
       )}

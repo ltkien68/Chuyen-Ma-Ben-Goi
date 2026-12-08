@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { slugify } from "./slug";
 
 const cardSelect = {
   id: true,
@@ -10,6 +11,27 @@ const cardSelect = {
 } as const;
 
 export type StorySort = "moi-nhat" | "doc-nhieu" | "do-dai";
+
+/* Tìm theo tên truyện, gõ có dấu hay không dấu đều ra ("nguoi thu" khớp "Người Thứ Tư" qua slug). */
+function searchWhere(q: string) {
+  const slug = slugify(q);
+  return {
+    OR: [
+      { title: { contains: q, mode: "insensitive" as const } },
+      ...(slug ? [{ slug: { contains: slug } }] : []),
+    ],
+  };
+}
+
+/** Gợi ý khi đang gõ trong ô tìm kiếm */
+export function suggestStories(q: string) {
+  return prisma.story.findMany({
+    where: searchWhere(q),
+    orderBy: { views: "desc" },
+    take: 6,
+    select: { slug: true, title: true, genres: { select: { name: true }, take: 1 }, _count: { select: { chapters: true } } },
+  });
+}
 
 export function getGenres() {
   return prisma.genre.findMany({ orderBy: { name: "asc" } });
@@ -41,7 +63,7 @@ export function listStories({ sort = "moi-nhat", q, genre }: { sort?: StorySort;
         : { createdAt: "desc" as const };
   return prisma.story.findMany({
     where: {
-      ...(q ? { title: { contains: q, mode: "insensitive" as const } } : {}),
+      ...(q ? searchWhere(q) : {}),
       ...(genre ? { genres: { some: { slug: genre } } } : {}),
     },
     orderBy,

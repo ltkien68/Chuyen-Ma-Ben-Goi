@@ -10,6 +10,25 @@ const THEMES = {
 type Theme = keyof typeof THEMES;
 const SIZES = [16, 18, 20, 22, 24];
 
+/* Hướng vừa bấm: 1 = chương sau, -1 = chương trước, 0 = vào thẳng. Đặt lúc bấm, chương mới đọc khi mount. */
+let lastDir = 0;
+
+/* Nội dung chương hiện vào theo hướng vừa đi (CSS .chapter-in). key theo chương nên mỗi chương mount lại. */
+function ChapterBody({ size, children }: { size: number; children: React.ReactNode }) {
+  const [dir] = useState(() => lastDir);
+  useEffect(() => {
+    lastDir = 0;
+  }, []);
+  return (
+    <article
+      className="chapter-in mx-auto max-w-[36rem] px-5 pb-40 pt-10 font-read leading-[1.8]"
+      style={{ fontSize: size, "--x": `${dir * 24}px` } as React.CSSProperties}
+    >
+      {children}
+    </article>
+  );
+}
+
 type Props = {
   storyTitle: string;
   storyHref: string;
@@ -53,9 +72,9 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
         </div>
       </header>
 
-      <article className="mx-auto max-w-[36rem] px-5 pb-40 pt-10 font-read leading-[1.8]" style={{ fontSize: size }}>
+      <ChapterBody key={chapterLabel} size={size}>
         {children}
-      </article>
+      </ChapterBody>
 
       {showSettings && (
         <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm origin-bottom rounded-xl transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0 border border-tide bg-abyss p-4 text-bone shadow-2xl shadow-black">
@@ -85,7 +104,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
         aria-label="Điều hướng chương"
         className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center rounded-2xl border border-tide bg-abyss/95 px-2 backdrop-blur"
       >
-        <Link href={prevHref ?? "#"} aria-disabled={!prevHref} className={btn}>
+        <Link href={prevHref ?? "#"} aria-disabled={!prevHref} onClick={() => (lastDir = -1)} className={btn}>
           <span className="text-lg leading-none">‹</span>Chương trước
         </Link>
         <Link href={storyHref} className={btn}>
@@ -94,7 +113,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
         <button onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings} className={btn}>
           <span className="text-lg leading-none">Aa</span>Cài đặt
         </button>
-        <Link href={nextHref ?? "#"} aria-disabled={!nextHref} className={btn}>
+        <Link href={nextHref ?? "#"} aria-disabled={!nextHref} onClick={() => (lastDir = 1)} className={btn}>
           <span className="text-lg leading-none">›</span>Chương sau
         </Link>
       </nav>

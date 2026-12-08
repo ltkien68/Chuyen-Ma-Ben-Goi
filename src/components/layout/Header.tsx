@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "./Logo";
-import SearchForm from "./SearchForm";
+import SearchSpotlight from "./SearchSpotlight";
 import Flyout from "./Flyout";
 
 type Genre = { id: number; name: string; slug: string };
@@ -68,7 +68,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
         </nav>
 
         <div className="hidden w-60 justify-self-end lg:block xl:w-72">
-          <SearchForm />
+          <SearchSpotlight />
         </div>
 
         {/* Mobile menu */}
@@ -80,7 +80,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
           </summary>
           <Curtain />
           <div className={`${panel} absolute inset-x-0 top-14 [--d:200ms] max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-tide bg-abyss p-4`}>
-            <SearchForm />
+            <SearchSpotlight />
             <div className="mt-4 flex gap-2 text-sm font-medium">
               <Link href="/truyen?sap-xep=doc-nhieu" className="flex-1 rounded-md bg-tide px-3 py-2.5 text-center">Truyện hay</Link>
               <Link href="/truyen" className="flex-1 rounded-md bg-tide px-3 py-2.5 text-center">Tất cả truyện</Link>

@@ -54,6 +54,7 @@ export default function SortTabs({ basePath, current, q }: { basePath: string; c
           <Link
             key={value}
             href={`${basePath}?${params}`}
+            transitionTypes={["giu-trang"]}
             aria-current={on ? "page" : undefined}
             onClick={(e) => {
               if (on || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // mở tab mới thì giữ nguyên

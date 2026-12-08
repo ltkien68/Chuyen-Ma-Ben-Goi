@@ -43,9 +43,12 @@ body {
   font-family: var(--font-sans);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-wisp);
-  outline-offset: 2px;
+/* Trong @layer base để class Tailwind (vd. focus:outline-none) ghi đè được khi cần */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-wisp);
+    outline-offset: 2px;
+  }
 }
 
 /* Khung nội dung chung. Lề hai bên bằng một nửa so với khung cũ 72rem (1152px):
@@ -62,10 +65,40 @@ body {
   &:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
 }
 
+/* Cuộn tới đâu hiện tới đó (trồi lên 2rem, rõ dần), cuộn qua mép trên thì thu nhỏ và mờ đi.
+   Gắn thẳng vào thanh cuộn (animation-timeline: view()) nên cuộn ngược lại cũng chạy ngược, không cần JS.
+   Trình duyệt chưa hỗ trợ thì nội dung hiện sẵn như cũ. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: reveal linear both;
+    animation-timeline: view();
+  }
+}
+@keyframes reveal {
+  entry 0% { opacity: 0; translate: 0 2rem; scale: 0.96; }
+  entry 80%, exit 20% { opacity: 1; translate: 0 0; scale: 1; }
+  exit 100% { opacity: 0; translate: 0 -1rem; scale: 0.96; }
+}
+
 /* Ẩn thanh cuộn ngang của banner trượt */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Chuyển trang bằng React <ViewTransition>. Trang cũ tắt nhanh, trang mới đến chậm hơn một nhịp.
+   Khung (group) đổi cỡ ngay, không kéo giãn ảnh chụp khi hai trang cao khác nhau. */
+::view-transition { pointer-events: none; } /* không nuốt click trong lúc chuyển */
+::view-transition-group(.page) { animation-duration: 0s; }
+
+::view-transition-old(.page) { animation: 120ms var(--ease-out) both vt-out; }
+::view-transition-new(.page) { animation: 280ms var(--ease-out) 80ms both vt-in; --y: 8px; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; translate: var(--x, 0) var(--y, 0); filter: blur(2px); } }
+
+/* Đọc truyện: chương mới trượt vào từ hướng vừa đi (--x = ±24px, đủ thấy hướng mà không bắt mắt chạy theo).
+   Dùng animation khi mount vì <ViewTransition> không kích hoạt được ở nhóm trang (reader). */
+.chapter-in { animation: 260ms var(--ease-out) both vt-in; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
