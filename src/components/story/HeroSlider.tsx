@@ -1,22 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StoryCover from "./StoryCover";
+
+const AUTOPLAY_MS = 20_000;
 
 type Slide = { id: number; slug: string; title: string; summary: string; coverUrl: string | null };
 
 export default function HeroSlider({ slides }: { slides: Slide[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false); // người dùng bấm nút dừng
+  const [holding, setHolding] = useState(false); // đang rê chuột hoặc focus vào banner
 
   const go = (i: number) => {
     const el = track.current;
-    el?.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollTo({ left: i * el.clientWidth, behavior: reduce ? "auto" : "smooth" });
   };
 
+  // Đếm lại 20s mỗi lần đổi slide (kể cả khi người dùng tự vuốt hay bấm chấm).
+  useEffect(() => {
+    if (paused || holding || slides.length < 2) return;
+    const t = setTimeout(() => go((active + 1) % slides.length), AUTOPLAY_MS);
+    return () => clearTimeout(t);
+  }, [active, paused, holding, slides.length]);
+
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onMouseEnter={() => setHolding(true)}
+      onMouseLeave={() => setHolding(false)}
+      onFocus={() => setHolding(true)}
+      onBlur={() => setHolding(false)}
+    >
       <div
         ref={track}
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -40,7 +58,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
         ))}
       </div>
       {slides.length > 1 && (
-        <div className="absolute right-5 top-5 flex gap-2 md:right-8 md:top-8">
+        <div className="absolute right-5 top-5 flex items-center gap-2 md:right-8 md:top-8">
           {slides.map((s, i) => (
             <button
               key={s.id}
@@ -50,6 +68,15 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
               className={`h-1.5 rounded-full transition-all ${i === active ? "w-8 bg-wisp" : "w-3 bg-bone/30 hover:bg-bone/60"}`}
             />
           ))}
+          <button
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Tiếp tục tự chuyển banner" : "Tạm dừng tự chuyển banner"}
+            className="-my-2 ml-1 grid size-8 place-items-center rounded-full text-bone/60 hover:bg-bone/10 hover:text-bone"
+          >
+            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+              <path fill="currentColor" d={paused ? "M4 2.5v11l9-5.5z" : "M4 2.5h3v11H4zm5 0h3v11H9z"} />
+            </svg>
+          </button>
         </div>
       )}
     </div>

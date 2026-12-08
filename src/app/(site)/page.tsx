@@ -8,7 +8,7 @@ export default async function HomePage() {
   const [featured, latest, hot] = await Promise.all([getFeatured(), getLatest(), getHot()]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-16 px-4 py-8 md:space-y-24 md:py-12">
+    <div className="site-container space-y-16 py-8 md:space-y-24 md:py-12">
       {featured.length > 0 && <HeroSlider slides={featured} />}
 
       <section>

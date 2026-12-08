@@ -31,6 +31,14 @@ body {
   outline-offset: 2px;
 }
 
+/* Khung nội dung chung. Lề hai bên bằng một nửa so với khung cũ 72rem (1152px):
+   width = (màn hình + 72rem) / 2, không vượt quá 100%. */
+@utility site-container {
+  width: min(100%, calc((100% + 72rem) / 2));
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
 /* Ẩn thanh cuộn ngang của banner trượt */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

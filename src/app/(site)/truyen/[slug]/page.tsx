@@ -19,7 +19,7 @@ export default async function StoryPage({ params }: Props) {
   const first = story.chapters[0];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <div className="site-container py-8 md:py-12">
       <nav aria-label="Đường dẫn" className="mb-6 text-xs text-fog">
         <Link href="/" className="hover:text-wisp">Trang chủ</Link> / <Link href="/truyen" className="hover:text-wisp">Truyện</Link> /{" "}
         <span className="text-bone">{story.title}</span>

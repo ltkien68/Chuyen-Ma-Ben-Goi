@@ -26,7 +26,8 @@ export default async function ChapterPage({ params }: Props) {
   const idx = story.chapters.findIndex((c) => c.number === chapter.number);
   const prev = story.chapters[idx - 1];
   const next = story.chapters[idx + 1];
-  const link = (n?: number) => (n ? `/truyen/${story.slug}/chuong-${n}` : undefined);
+  const link = (n?: number) =>
+    n ? `/truyen/${story.slug}/chuong-${n}` : undefined;
 
   return (
     <ReaderShell
@@ -36,12 +37,20 @@ export default async function ChapterPage({ params }: Props) {
       prevHref={link(prev?.number)}
       nextHref={link(next?.number)}
     >
-      <h1 className="font-display text-4xl leading-tight md:text-5xl">{chapter.title}</h1>
-      <p className="mb-10 mt-2 text-sm opacity-60">{story.title}, phần {chapter.number}/{story.chapters.length}</p>
+      <h1 className="font-display text-4xl leading-tight md:text-5xl">
+        {chapter.title}
+      </h1>
+      <p className="mb-10 mt-2 text-sm opacity-60">
+        {story.title}, phần {chapter.number}/{story.chapters.length}
+      </p>
       {chapter.content.split(/\n\s*\n/).map((p, i) => (
-        <p key={i} className="mb-[1.2em] whitespace-pre-line">{p}</p>
+        <p key={i} className="mb-[1.2em] whitespace-pre-line">
+          {p}
+        </p>
       ))}
-      <p className="mt-12 text-center text-sm opacity-60">{next ? "Hết phần này." : "Hết truyện."}</p>
+      <p className="mt-12 text-center text-sm opacity-60">
+        {next ? "Hết phần này." : "Hết truyện."}
+      </p>
     </ReaderShell>
   );
 }

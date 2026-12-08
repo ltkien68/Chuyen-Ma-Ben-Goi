@@ -13,7 +13,7 @@ export default async function StoriesPage({ searchParams }: Props) {
   const stories = await listStories({ q: q?.trim(), sort });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+    <div className="site-container py-10 md:py-14">
       <SectionHeading
         title={q ? `Kết quả cho “${q}”` : "Tất cả truyện"}
         note={`${stories.length} truyện`}

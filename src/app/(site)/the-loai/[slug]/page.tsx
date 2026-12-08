@@ -23,7 +23,7 @@ export default async function GenrePage({ params, searchParams }: Props) {
   const stories = await listStories({ genre: slug, sort });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
+    <div className="site-container py-10 md:py-14">
       <SectionHeading title={genre.name} note={`${stories.length} truyện`}>
         <SortTabs basePath={`/the-loai/${slug}`} current={sort} />
       </SectionHeading>
