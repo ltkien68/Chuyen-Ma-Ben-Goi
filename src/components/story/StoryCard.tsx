@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Stars from "@/components/review/Stars";
+import { STAR } from "@/components/review/Stars";
 import { avgStars } from "@/lib/stars";
 import StoryCover from "./StoryCover";
 import type { StoryCardData } from "./types";
@@ -16,14 +16,24 @@ export default function StoryCard({ story, rank }: { story: StoryCardData; rank?
         <div className="min-w-0">
           <h3 className={`line-clamp-2 font-semibold group-hover:text-wisp ${rank ? "text-lg leading-tight md:text-xl" : "text-sm leading-snug"}`}>{story.title}</h3>
           {genre && !rank && <p className="mt-1 text-xs text-fog">{genre.name}</p>}
-          {story.ratingCount > 0 && (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-fog">
-              <Stars value={avgStars(story.ratingSum, story.ratingCount)} size="size-3.5" />
-              <span className="tabular-nums">
-                <span className="font-medium text-bone">{avgStars(story.ratingSum, story.ratingCount)}</span> ({story.ratingCount})
-              </span>
-            </p>
-          )}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-fog">
+            <span className="inline-flex items-center gap-1" title="Lượt đọc">
+              <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              {story.views.toLocaleString("vi-VN")}
+              <span className="sr-only">lượt đọc</span>
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 text-amber-400" aria-hidden="true">
+                <path fill="currentColor" d={STAR} />
+              </svg>
+              <span className="sr-only">Trung bình</span>
+              <span className="font-medium text-bone">{avgStars(story.ratingSum, story.ratingCount)}</span>
+              <span>({story.ratingCount}<span className="sr-only"> lượt đánh giá</span>)</span>
+            </span>
+          </p>
         </div>
       </div>
     </Link>
