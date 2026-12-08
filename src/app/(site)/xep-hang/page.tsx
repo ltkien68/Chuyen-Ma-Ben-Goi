@@ -5,7 +5,7 @@ import TagBadge from "@/components/auth/TagBadge";
 import { StreakCount } from "@/components/Fire";
 import PillTabs from "@/components/PillTabs";
 import SectionHeading from "@/components/story/SectionHeading";
-import { topReaders } from "@/lib/ranking";
+import { topReaders, topStreaks } from "@/lib/ranking";
 
 export const metadata: Metadata = { title: "Xếp hạng người đọc" };
 
@@ -14,18 +14,32 @@ type Props = { searchParams: Promise<{ ky?: string }> };
 const TABS = [
   { value: "tat-ca", label: "Mọi lúc", href: "/xep-hang" },
   { value: "thang", label: "Tháng này", href: "/xep-hang?ky=thang" },
+  { value: "chuoi", label: "Chuỗi ngày đọc", href: "/xep-hang?ky=chuoi" },
 ];
+
+const NOTE = {
+  "tat-ca": "Top 10 người đọc nhiều chương nhất",
+  thang: "Top 10 người đọc nhiều chương nhất tháng này",
+  chuoi: "Top 10 chuỗi ngày đọc liên tiếp đang giữ",
+};
+
+const EMPTY = {
+  "tat-ca": "Chưa ai đọc chương nào.",
+  thang: "Tháng này chưa ai đọc chương nào.",
+  chuoi: "Chưa ai giữ được chuỗi ngày đọc.",
+};
 
 const MEDAL = ["text-amber-300", "text-zinc-300", "text-orange-400"];
 
 export default async function RankingPage({ searchParams }: Props) {
-  const ky = (await searchParams).ky === "thang" ? "thang" : "tat-ca";
-  const rows = await topReaders(ky === "thang" ? "month" : "all");
+  const q = (await searchParams).ky;
+  const ky = q === "thang" || q === "chuoi" ? q : "tat-ca";
+  const rows = ky === "chuoi" ? await topStreaks() : await topReaders(ky === "thang" ? "month" : "all");
 
   return (
     <div className="site-container py-10 md:py-14">
-      <SectionHeading title="Xếp hạng" note="Top 10 người đọc nhiều chương nhất">
-        <PillTabs tabs={TABS} current={ky} label="Khoảng thời gian" />
+      <SectionHeading title="Xếp hạng" note={NOTE[ky]}>
+        <PillTabs tabs={TABS} current={ky} label="Loại xếp hạng" />
       </SectionHeading>
 
       {/* Đổi tab (type "giu-trang"): cả trang đứng yên, chỉ bảng chạy hiệu ứng chuyển. */}
@@ -34,7 +48,7 @@ export default async function RankingPage({ searchParams }: Props) {
         <div key={ky}>
           {rows.length === 0 ? (
             <p className="py-16 text-center text-sm text-fog">
-              {ky === "thang" ? "Tháng này chưa ai đọc chương nào." : "Chưa ai đọc chương nào."} Đăng nhập và đọc truyện để có tên ở đây.
+              {EMPTY[ky]} Đăng nhập và đọc truyện để có tên ở đây.
             </p>
           ) : (
             <ol className="mx-auto max-w-2xl divide-y divide-tide rounded-xl border border-tide bg-abyss">
@@ -46,15 +60,15 @@ export default async function RankingPage({ searchParams }: Props) {
                     <span className="truncate font-medium">{r.name}</span>
                     {r.tag && <TagBadge tag={r.tag} />}
                   </div>
-                  {r.streak > 0 && (
-                    <span title={`Chuỗi ${r.streak} ngày đọc liên tiếp`} className="shrink-0">
-                      <StreakCount n={r.streak} lit />
-                      <span className="sr-only"> ngày đọc liên tiếp</span>
+                  {ky === "chuoi" ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-sm text-fog">
+                      <StreakCount n={r.value} lit /> ngày
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-sm tabular-nums text-fog">
+                      <span className="font-semibold text-bone">{r.value}</span> chương
                     </span>
                   )}
-                  <span className="shrink-0 text-sm tabular-nums text-fog">
-                    <span className="font-semibold text-bone">{r.chapters}</span> chương
-                  </span>
                 </li>
               ))}
             </ol>

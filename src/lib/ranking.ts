@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 import { TAG_AT, tagName } from "./tags";
-import { currentStreak, vnDay, type Streak } from "./streak";
+import { addDays, currentStreak, vnDay, type Streak } from "./streak";
 
 export type GenreTag = { genreId: number; genre: string; tag: string; read: number; unlocked: boolean };
 
@@ -24,7 +24,7 @@ export async function userTags(userId: number): Promise<GenreTag[]> {
   });
 }
 
-export type Ranked = { rank: number; name: string; avatar: string | null; tag: string | null; chapters: number; streak: number };
+export type Ranked = { rank: number; name: string; avatar: string | null; tag: string | null; value: number };
 
 // Đầu tháng theo giờ Việt Nam (UTC+7), đổi ra thời điểm UTC để so với readAt.
 function monthStartVN(now = new Date()) {
@@ -41,16 +41,34 @@ export async function topReaders(period: "all" | "month"): Promise<Ranked[]> {
     orderBy: [{ _count: { chapterId: "desc" } }, { userId: "asc" }],
     take: 10,
   });
+  return withUsers(rows.map((r) => ({ userId: r.userId, value: r._count._all })));
+}
+
+/** Top 10 chuỗi ngày đọc đang còn (đọc hôm nay hoặc hôm qua). Bằng nhau thì ai đăng ký trước đứng trên. */
+export async function topStreaks(): Promise<Ranked[]> {
+  const alive = await prisma.readDay.findMany({
+    where: { day: { gte: new Date(addDays(vnDay(), -1)) } },
+    distinct: ["userId"],
+    select: { userId: true },
+  });
+  const days = await readDays(alive.map((r) => r.userId));
+  const rows = [...days]
+    .map(([userId, d]) => ({ userId, value: currentStreak(d) }))
+    .sort((a, b) => b.value - a.value || a.userId - b.userId)
+    .slice(0, 10);
+  return withUsers(rows);
+}
+
+// Gắn tên, ảnh, danh hiệu cho các dòng đã xếp sẵn thứ tự.
+async function withUsers(rows: { userId: number; value: number }[]): Promise<Ranked[]> {
   const users = await prisma.user.findMany({
     where: { id: { in: rows.map((r) => r.userId) } },
     select: { id: true, name: true, avatarUrl: true, tagGenre: { select: { slug: true, name: true } } },
   });
   const byId = new Map(users.map((u) => [u.id, u]));
-  const days = await readDays(rows.map((r) => r.userId));
   return rows.flatMap((r, i) => {
     const u = byId.get(r.userId);
-    const streak = currentStreak(days.get(r.userId) ?? new Set());
-    return u ? [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag: u.tagGenre && tagName(u.tagGenre), chapters: r._count._all, streak }] : [];
+    return u ? [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag: u.tagGenre && tagName(u.tagGenre), value: r.value }] : [];
   });
 }
 

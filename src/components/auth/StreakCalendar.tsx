@@ -28,13 +28,13 @@ export default function StreakCalendar({ days, className = "" }: { days: { day: 
     if (d === start || new Date(d).getUTCDay() === 1) {
       const date = new Date(d).getUTCDate();
       cells.push(
-        <span key={`m${d}`} className="h-4 whitespace-nowrap text-[10px] leading-none text-fog">
+        <span key={`m${d}`} className="h-4 w-0 whitespace-nowrap text-[10px] leading-none text-fog">
           {date <= 7 ? `T${Number(d.slice(5, 7))}` : ""}
         </span>,
       );
     }
     const n = count.get(d) ?? 0;
-    cells.push(<span key={d} title={`${fmt(d)}: ${n ? `${n} lần mở chương` : "không đọc"}`} className={`rounded-[2px] ${LEVELS[level(n)]}`} />);
+    cells.push(<span key={d} title={`${fmt(d)}: ${n ? `${n} lần mở chương` : "không đọc"}`} className={`aspect-square rounded-[2px] ${LEVELS[level(n)]}`} />);
   }
 
   const now = currentStreak(set, today);
@@ -54,7 +54,7 @@ export default function StreakCalendar({ days, className = "" }: { days: { day: 
         <div
           role="img"
           aria-label={`Đã đọc ${inYear} ngày trong một năm qua`}
-          className="inline-grid grid-flow-col auto-cols-[10px] grid-rows-[auto_repeat(7,10px)] gap-[3px]"
+          className="grid w-[calc(100%-0.75rem)] min-w-[420px] grid-flow-col auto-cols-fr grid-rows-[auto_repeat(7,auto)] gap-[3px]"
         >
           {cells}
         </div>
