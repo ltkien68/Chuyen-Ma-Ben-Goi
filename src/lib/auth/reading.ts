@@ -4,13 +4,19 @@ import { prisma } from "@/lib/db";
 import { vnDay } from "@/lib/streak";
 import { currentUser } from "./session";
 
-/** Ghi chương vừa mở. Người chưa đăng nhập thì bỏ qua. */
-export async function saveProgress(storyId: number, chapter: number) {
-  if (!Number.isInteger(storyId) || !Number.isInteger(chapter)) return;
+// Đọc được ngần này phần số chương của truyện thì mời đánh giá.
+const ASK_REVIEW_AT = 0.2;
+
+/** Mời đánh giá: "new" = chưa đánh giá, "again" = đánh giá cũ bị từ chối vì từ cấm. */
+export type ReviewAsk = "new" | "again" | null;
+
+/** Ghi chương vừa mở. Người chưa đăng nhập thì bỏ qua. Trả về có nên mời đánh giá truyện không. */
+export async function saveProgress(storyId: number, chapter: number): Promise<ReviewAsk> {
+  if (!Number.isInteger(storyId) || !Number.isInteger(chapter)) return null;
   const user = await currentUser();
-  if (!user) return;
+  if (!user) return null;
   const exists = await prisma.chapter.findUnique({ where: { storyId_number: { storyId, number: chapter } }, select: { id: true } });
-  if (!exists) return;
+  if (!exists) return null;
   await prisma.$transaction([
     prisma.readingProgress.upsert({
       where: { userId_storyId: { userId: user.id, storyId } },
@@ -25,6 +31,14 @@ export async function saveProgress(storyId: number, chapter: number) {
       update: { chapters: { increment: 1 } },
     }),
   ]);
+
+  const [review, read, total] = await Promise.all([
+    prisma.review.findUnique({ where: { userId_storyId: { userId: user.id, storyId } }, select: { rejected: true } }),
+    prisma.chapterRead.count({ where: { userId: user.id, chapter: { storyId } } }),
+    prisma.chapter.count({ where: { storyId } }),
+  ]);
+  if (review) return review.rejected ? "again" : null;
+  return read >= Math.max(1, Math.ceil(total * ASK_REVIEW_AT)) ? "new" : null;
 }
 
 export type ReadingItem = {

@@ -17,6 +17,10 @@ export default function AdminNav() {
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="M4 3h9a3 3 0 0 1 3 3v11H6a2 2 0 0 1-2-2zm2 11v1h8v-1zM6 5v7h8V6a1 1 0 0 0-1-1z" /></svg>
             Truyện
           </Link>
+          <Link href="/quan-tri/danh-gia" className={link}>
+            <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="m10 2 2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" /></svg>
+            Đánh giá
+          </Link>
           <Link href="/" target="_blank" className={link}>
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="M11 3h6v6h-2V6.4l-6.3 6.3-1.4-1.4L13.6 5H11zM4 5h5v2H5v8h8v-4h2v6H3V5z" /></svg>
             <span className="hidden sm:inline">Xem trang web</span>

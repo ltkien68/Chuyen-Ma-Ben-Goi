@@ -25,11 +25,14 @@ model Story {
   bannerUrl  String?   // ảnh ngang 16:7 cho banner trang chủ trên màn rộng
   featured   Boolean   @default(false) // hiện ở banner trang chủ
   views      Int       @default(0)
+  ratingSum   Int      @default(0) // tổng số nửa sao của các đánh giá không bị từ chối, xem src/lib/reviews.ts
+  ratingCount Int      @default(0)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   genres     Genre[]
   chapters   Chapter[]
   readers    ReadingProgress[]
+  reviews    Review[]
 
   @@index([createdAt])
   @@index([views])
@@ -61,6 +64,7 @@ model User {
   reading       ReadingProgress[]
   chaptersRead  ChapterRead[]
   readDays      ReadDay[]
+  reviews       Review[]
   tagGenre      Genre?         @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
 }
 
@@ -112,4 +116,27 @@ model ReadDay {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, day])
+}
+
+// Mỗi người một đánh giá cho mỗi truyện, sửa được. stars tính bằng nửa sao: 1 = 0.5 sao, 10 = 5 sao.
+model Review {
+  userId    Int
+  storyId   Int
+  stars     Int
+  content   String?
+  rejected  Boolean  @default(false) // có từ cấm (BannedWord): ẩn đi, không tính điểm, người viết được mời đánh giá lại
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, storyId])
+  @@index([storyId, rejected, updatedAt])
+}
+
+// Từ nhạy cảm do quản trị thêm: cảm nghĩ chứa từ này bị từ chối. Lưu dạng đã chuẩn hóa (chữ thường, NFC).
+model BannedWord {
+  id        Int      @id @default(autoincrement())
+  word      String   @unique
+  createdAt DateTime @default(now())
 }

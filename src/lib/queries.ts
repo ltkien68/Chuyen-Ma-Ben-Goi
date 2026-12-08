@@ -7,6 +7,8 @@ const cardSelect = {
   title: true,
   coverUrl: true,
   views: true,
+  ratingSum: true,
+  ratingCount: true,
   genres: { select: { name: true, slug: true }, take: 1 },
 } as const;
 
@@ -110,4 +112,14 @@ export async function getChapter(slug: string, number: number) {
 
 export function addView(storyId: number) {
   return prisma.story.update({ where: { id: storyId }, data: { views: { increment: 1 } } });
+}
+
+/** Đánh giá mới nhất của một truyện (không tính đánh giá bị từ chối). */
+export function getReviews(storyId: number) {
+  return prisma.review.findMany({
+    where: { storyId, rejected: false },
+    orderBy: { updatedAt: "desc" },
+    take: 20, // shortcut: chưa phân trang, thêm "Xem thêm" khi một truyện có nhiều đánh giá
+    select: { userId: true, stars: true, content: true, updatedAt: true, user: { select: { name: true, avatarUrl: true } } },
+  });
 }

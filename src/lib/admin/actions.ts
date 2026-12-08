@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { findBanned, normalizeWord } from "@/lib/banned";
+import { recount } from "@/lib/ratings";
 import { slugify } from "@/lib/slug";
 import { checkPassword, endSession, requireAdmin, startSession } from "./auth";
 import { uploadToCloudinary } from "./cloudinary";
@@ -147,4 +149,39 @@ export async function deleteChapter(storyId: number, chapterId: number) {
   }
   refreshSite();
   redirect(`/quan-tri/truyen/${sid ?? ""}`);
+}
+
+/* ---------- Từ nhạy cảm trong đánh giá ---------- */
+
+export type WordState = { error?: string; ok?: string };
+
+/** Thêm từ cấm. Đánh giá đang hiện mà có từ này thì bị từ chối (không xóa): ẩn đi, không tính điểm, người viết được mời viết lại. */
+export async function addBannedWord(_: WordState, fd: FormData): Promise<WordState> {
+  await requireAdmin();
+  const word = normalizeWord(text(fd, "word"));
+  if (!word || word.length > 50) return { error: "Nhập một từ hoặc cụm từ, tối đa 50 ký tự." };
+  await prisma.bannedWord.upsert({ where: { word }, create: { word }, update: {} });
+
+  // ILIKE lọc thô trong database, findBanned kiểm lại cho đúng nguyên từ.
+  const found = await prisma.review.findMany({
+    where: { rejected: false, content: { contains: word, mode: "insensitive" } },
+    select: { userId: true, storyId: true, content: true },
+  });
+  const hits = found.filter((r) => r.content && findBanned(r.content, [word]));
+  if (hits.length) {
+    await prisma.$transaction(
+      hits.map((r) => prisma.review.update({ where: { userId_storyId: { userId: r.userId, storyId: r.storyId } }, data: { rejected: true } })),
+    );
+    for (const id of new Set(hits.map((r) => r.storyId))) await recount(id);
+    refreshSite();
+  }
+  revalidatePath("/quan-tri/danh-gia");
+  return { ok: hits.length ? `Đã thêm “${word}” và từ chối ${hits.length} đánh giá đang có từ này.` : `Đã thêm “${word}”.` };
+}
+
+export async function removeBannedWord(id: number) {
+  await requireAdmin();
+  const wid = toId(id);
+  if (wid) await prisma.bannedWord.deleteMany({ where: { id: wid } });
+  revalidatePath("/quan-tri/danh-gia");
 }

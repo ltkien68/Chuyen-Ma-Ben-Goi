@@ -31,28 +31,31 @@ export default async function ChapterPage({ params }: Props) {
     n ? `/truyen/${story.slug}/chuong-${n}` : undefined;
 
   return (
-    <ReaderShell
-      storyTitle={story.title}
-      storyHref={`/truyen/${story.slug}`}
-      chapterLabel={`Phần ${chapter.number}: ${chapter.title}`}
-      prevHref={link(prev?.number)}
-      nextHref={link(next?.number)}
-    >
-      <h1 className="font-display text-4xl leading-tight md:text-5xl">
-        {chapter.title}
-      </h1>
-      <p className="mb-10 mt-2 text-sm opacity-60">
-        {story.title}, phần {chapter.number}/{story.chapters.length}
-      </p>
-      {chapter.content.split(/\n\s*\n/).map((p, i) => (
-        <p key={i} className="mb-[1.2em] whitespace-pre-line">
-          {p}
+    <>
+      <ReaderShell
+        storyTitle={story.title}
+        storyHref={`/truyen/${story.slug}`}
+        chapterLabel={`Phần ${chapter.number}: ${chapter.title}`}
+        prevHref={link(prev?.number)}
+        nextHref={link(next?.number)}
+      >
+        <h1 className="font-display text-4xl leading-tight md:text-5xl">
+          {chapter.title}
+        </h1>
+        <p className="mb-10 mt-2 text-sm opacity-60">
+          {story.title}, phần {chapter.number}/{story.chapters.length}
         </p>
-      ))}
-      <p className="mt-12 text-center text-sm opacity-60">
-        {next ? "Hết phần này." : "Hết truyện."}
-      </p>
-      <SaveProgress storyId={story.id} chapter={chapter.number} />
-    </ReaderShell>
+        {chapter.content.split(/\n\s*\n/).map((p, i) => (
+          <p key={i} className="mb-[1.2em] whitespace-pre-line">
+            {p}
+          </p>
+        ))}
+        <p className="mt-12 text-center text-sm opacity-60">
+          {next ? "Hết phần này." : "Hết truyện."}
+        </p>
+      </ReaderShell>
+      {/* Ngoài ReaderShell: vùng chương chặn bôi đen/copy, sẽ vướng ô gõ cảm nghĩ của lời mời đánh giá. */}
+      <SaveProgress storyId={story.id} chapter={chapter.number} storyTitle={story.title} />
+    </>
   );
 }

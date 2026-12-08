@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Avatar from "@/components/auth/Avatar";
+import MyReview from "@/components/review/MyReview";
+import Stars from "@/components/review/Stars";
 import StoryCover from "@/components/story/StoryCover";
 import StoryGrid from "@/components/story/StoryGrid";
-import { getRelated, getStory } from "@/lib/queries";
+import { getRelated, getReviews, getStory } from "@/lib/queries";
+import { avgStars } from "@/lib/stars";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -18,7 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StoryPage({ params }: Props) {
   const story = await getStory((await params).slug);
   if (!story) notFound();
-  const related = await getRelated(story.id, story.genres.map((g) => g.id));
+  const [related, reviews] = await Promise.all([getRelated(story.id, story.genres.map((g) => g.id)), getReviews(story.id)]);
+  const avg = avgStars(story.ratingSum, story.ratingCount);
   const first = story.chapters[0];
 
   return (
@@ -37,6 +42,16 @@ export default async function StoryPage({ params }: Props) {
           <h1 className="font-display text-5xl leading-none md:text-6xl">{story.title}</h1>
           <p className="mt-3 text-sm text-fog">
             {story.author}, đăng ngày {story.createdAt.toLocaleDateString("vi-VN")}. {story.views.toLocaleString("vi-VN")} lượt đọc.
+          </p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-fog">
+            {story.ratingCount > 0 ? (
+              <>
+                <Stars value={avg} />
+                <span><span className="font-semibold text-bone">{avg}</span>/5 từ {story.ratingCount} đánh giá</span>
+              </>
+            ) : (
+              <a href="#danh-gia" className="hover:text-wisp">Chưa có đánh giá, hãy là người đầu tiên</a>
+            )}
           </p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {story.genres.map((g) => (
@@ -74,6 +89,30 @@ export default async function StoryPage({ params }: Props) {
               </li>
             ))}
           </ol>
+
+          <section id="danh-gia" className="mt-10 scroll-mt-20">
+            <h2 className="text-lg font-semibold">Đánh giá</h2>
+            <div className="mt-3 rounded-lg border border-tide p-4">
+              <MyReview storyId={story.id} />
+            </div>
+            {reviews.length > 0 && (
+              <ul className="mt-4 divide-y divide-tide">
+                {reviews.map((r) => (
+                  <li key={r.userId} className="flex gap-3 py-4">
+                    <Avatar name={r.user.name} url={r.user.avatarUrl} className="size-9 text-sm" />
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                        <span className="font-medium">{r.user.name}</span>
+                        <Stars value={r.stars / 2} size="size-3.5" />
+                        <span className="text-xs text-fog">{r.updatedAt.toLocaleDateString("vi-VN")}</span>
+                      </p>
+                      {r.content && <p className="mt-1 whitespace-pre-line break-words text-sm text-bone/85">{r.content}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
 
