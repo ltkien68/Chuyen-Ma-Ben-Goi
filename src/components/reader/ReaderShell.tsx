@@ -19,9 +19,15 @@ function ChapterBody({ size, children }: { size: number; children: React.ReactNo
   useEffect(() => {
     lastDir = 0;
   }, []);
+  // Chống bôi đen / copy nội dung chương. Chỉ cản người đọc thường: chữ vẫn nằm trong HTML cho Google đọc.
+  const block = (e: React.SyntheticEvent) => e.preventDefault();
   return (
     <article
-      className="chapter-in mx-auto max-w-[36rem] px-5 pb-40 pt-10 font-read leading-[1.8]"
+      onCopy={block}
+      onCut={block}
+      onContextMenu={block}
+      onDragStart={block}
+      className="chapter-in mx-auto max-w-[36rem] select-none px-5 pb-40 pt-10 font-read leading-[1.8] [-webkit-touch-callout:none]"
       style={{ fontSize: size, "--x": `${dir * 24}px` } as React.CSSProperties}
     >
       {children}
