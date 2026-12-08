@@ -51,6 +51,7 @@ model User {
   email         String         @unique
   name          String
   passwordHash  String         // scrypt, xem src/lib/auth/password.ts
+  avatarUrl     String?        // Cloudinary; trống thì hiện chữ cái đầu của tên
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
   reading       ReadingProgress[]

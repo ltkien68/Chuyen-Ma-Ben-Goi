@@ -3,16 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { btnGhost, btnPrimary } from "./ui";
 
-// 3:4 khớp thẻ truyện và trang truyện. 900x1200 đủ nét cho banner mà file vẫn nhỏ.
-const OUT_W = 900;
-const OUT_H = 1200;
 const MAX_ZOOM = 4;
 
 type View = { x: number; y: number; zoom: number }; // x, y: góc trên trái của ảnh so với khung (px)
 
 /* Khung cắt ảnh bìa: kéo ảnh để chọn vùng, thanh trượt / lăn chuột / phím +- để phóng to.
    Ảnh luôn phủ kín khung nên không bao giờ lộ khoảng trống. Cắt bằng canvas ngay trên trình duyệt. */
-export default function CoverCropper({ file, onCancel, onDone }: { file: File; onCancel: () => void; onDone: (b: Blob) => void }) {
+export default function CoverCropper({
+  file,
+  onCancel,
+  onDone,
+  out = [900, 1200], // mặc định ảnh bìa 3:4, đủ nét cho banner mà file vẫn nhỏ
+  title = "Cắt ảnh bìa",
+  round = false, // khung tròn cho ảnh đại diện (ảnh xuất ra vẫn vuông)
+}: {
+  file: File;
+  onCancel: () => void;
+  onDone: (b: Blob) => void;
+  out?: [number, number];
+  title?: string;
+  round?: boolean;
+}) {
+  const [OUT_W, OUT_H] = out;
   const frame = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
@@ -81,7 +93,7 @@ export default function CoverCropper({ file, onCancel, onDone }: { file: File; o
     canvas.height = OUT_H;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
-    // Vùng ảnh gốc nằm trong khung -> vẽ đầy canvas 900x1200.
+    // Vùng ảnh gốc nằm trong khung -> vẽ đầy canvas cỡ `out`.
     ctx.drawImage(img.current!, -view.x / s, -view.y / s, size.W / s, size.H / s, 0, 0, OUT_W, OUT_H);
     canvas.toBlob((b) => (b ? onDone(b) : setError("Không cắt được ảnh này.")), "image/webp", 0.85);
   }
@@ -92,12 +104,12 @@ export default function CoverCropper({ file, onCancel, onDone }: { file: File; o
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Cắt ảnh bìa"
+      aria-label={title}
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="fixed inset-0 z-50 grid place-items-center bg-ink/80 p-4 backdrop-blur-md transition-opacity duration-200 ease-out starting:opacity-0"
     >
       <div className="w-full max-w-sm rounded-xl border border-tide bg-abyss p-5 shadow-2xl shadow-black transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0">
-        <p className="text-sm font-medium">Cắt ảnh bìa</p>
+        <p className="text-sm font-medium">{title}</p>
         <p className="mt-1 text-xs text-fog">Kéo ảnh để chọn phần giữ lại. Lăn chuột hoặc dùng thanh trượt để phóng to.</p>
 
         <div
@@ -122,7 +134,8 @@ export default function CoverCropper({ file, onCancel, onDone }: { file: File; o
             } else if (e.key === "+" || e.key === "=") zoomTo(view.zoom * 1.1);
             else if (e.key === "-") zoomTo(view.zoom / 1.1);
           }}
-          className="relative mx-auto mt-4 aspect-[3/4] w-[min(16rem,70vw)] cursor-grab touch-none overflow-hidden rounded-lg bg-ink outline-offset-4 select-none active:cursor-grabbing"
+          className={`relative mx-auto mt-4 w-[min(16rem,70vw)] cursor-grab touch-none overflow-hidden bg-ink outline-offset-4 select-none active:cursor-grabbing ${round ? "rounded-full" : "rounded-lg"}`}
+          style={{ aspectRatio: `${OUT_W} / ${OUT_H}` }}
         >
           {src && (
             <img
@@ -137,7 +150,7 @@ export default function CoverCropper({ file, onCancel, onDone }: { file: File; o
             />
           )}
           {/* Lưới 3x3 mờ để căn bố cục */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-inset ring-bone/30">
+          <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ring-1 ring-inset ring-bone/30 ${round ? "rounded-full" : "rounded-lg"}`}>
             {["left-1/3", "left-2/3"].map((c) => <span key={c} className={`absolute inset-y-0 ${c} w-px bg-bone/20`} />)}
             {["top-1/3", "top-2/3"].map((c) => <span key={c} className={`absolute inset-x-0 ${c} h-px bg-bone/20`} />)}
           </div>

@@ -27,16 +27,16 @@ export function parseCloudinaryUrl(value: string | undefined) {
   return { key, secret, cloud };
 }
 
-export async function uploadToCloudinary(file: Blob): Promise<string> {
+export async function uploadToCloudinary(file: Blob, folder = FOLDER): Promise<string> {
   const { key, secret, cloud } = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
 
   const timestamp = Math.floor(Date.now() / 1000).toString();
   // Chữ ký = sha1 của các tham số xếp theo abc + api_secret (theo tài liệu Cloudinary).
-  const signature = createHash("sha1").update(`folder=${FOLDER}&timestamp=${timestamp}${secret}`).digest("hex");
+  const signature = createHash("sha1").update(`folder=${folder}&timestamp=${timestamp}${secret}`).digest("hex");
 
   const body = new FormData();
   body.append("file", file);
-  body.append("folder", FOLDER);
+  body.append("folder", folder);
   body.append("timestamp", timestamp);
   body.append("api_key", key);
   body.append("signature", signature);

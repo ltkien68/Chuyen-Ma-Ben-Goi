@@ -18,9 +18,10 @@ const icon = (
   </svg>
 );
 
-/* Ô tìm kiếm kiểu Spotlight: bấm vào thì một lớp mờ lan ra phủ cả trang từ chỗ ô tìm kiếm,
-   ô giữ nguyên cỡ và trượt ra giữa màn hình; gõ thì gợi ý sổ xuống; bấm ra ngoài / Esc thì thu về chỗ cũ. */
-export default function SearchSpotlight() {
+/* Ô tìm kiếm kiểu Spotlight: bấm vào thì một lớp mờ lan ra phủ cả trang từ chỗ nút,
+   ô trượt ra giữa màn hình; gõ thì gợi ý sổ xuống; bấm ra ngoài / Esc thì thu về chỗ cũ.
+   compact: nút chỉ là icon kính lúp; ô nhập mở ra từ chính icon đó (icon nút Tìm của ô nằm đúng chỗ icon). */
+export default function SearchSpotlight({ compact = false }: { compact?: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -28,6 +29,8 @@ export default function SearchSpotlight() {
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const closing = useRef(false);
   const origin = useRef<DOMRect | null>(null); // chỗ nút lúc mở, dùng khi nút đã bị ẩn (menu mobile đóng)
+  const boxW = useRef(0);
+  const returnFocus = useRef(false);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Suggestion[] | null>(null);
@@ -64,11 +67,15 @@ export default function SearchSpotlight() {
     setResults(r);
   }
 
-  // Độ lệch từ chỗ ô đang đứng (giữa màn hình) về chỗ nút trong header.
-  function offset(r: DOMRect) {
+  // Ô ở chỗ nút trong header: canh mép phải trùng nút, cắt chỉ chừa phần rộng bằng nút (nút icon: chỉ còn icon Tìm).
+  function atButton(r: DOMRect) {
     const b = box.current!.getBoundingClientRect();
-    return `translate(${r.left - b.left}px, ${r.top - b.top}px)`;
+    return {
+      transform: `translate(${r.right - b.right}px, ${r.top - b.top}px)`,
+      clipPath: `inset(0 0 0 ${b.width - r.width}px)`,
+    };
   }
+  const atCenter = { transform: "none", clipPath: "inset(0 0 0 0px)" };
 
   // Mở: ô bắt đầu đúng chỗ nút rồi trượt tới vị trí CSS đặt sẵn (FLIP, chỉ dùng transform).
   useLayoutEffect(() => {
@@ -78,11 +85,12 @@ export default function SearchSpotlight() {
     const r = origin.current!;
     const [small, big] = circles(r);
     veil.current.animate({ clipPath: [small, big] }, { ...OPEN, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
-    box.current.animate({ transform: [offset(r), "none"] }, OPEN);
+    box.current.animate([atButton(r), atCenter], OPEN);
   }, [open]);
 
   function openIt() {
     origin.current = trigger.current!.getBoundingClientRect();
+    boxW.current = compact ? Math.min(448, innerWidth - 32) : origin.current.width;
     setOpen(true);
   }
 
@@ -94,15 +102,23 @@ export default function SearchSpotlight() {
       const [small, big] = circles(r);
       hideList(); // gợi ý thu lên trong lúc ô trượt về
       veil.current.animate({ clipPath: [big, small] }, { ...CLOSE, fill: "forwards" });
-      box.current.animate({ transform: ["none", offset(r)] }, { ...CLOSE, fill: "forwards" });
+      box.current.animate([atCenter, atButton(r)], { ...CLOSE, fill: "forwards" });
       // Hẹn giờ thay vì chờ animation.finished: tab chạy nền không chạy animation nên finished không bao giờ xong.
       await new Promise((r) => setTimeout(r, CLOSE.duration));
     }
     setOpen(false);
     setQ("");
     setResults(null);
-    setTimeout(() => trigger.current?.focus()); // đợi nút hết `invisible` mới focus được
+    returnFocus.current = true;
   }
+
+  // Trả focus về nút sau khi nút đã hết `invisible` (sau lần render đóng), không đoán bằng hẹn giờ.
+  useEffect(() => {
+    if (!open && returnFocus.current) {
+      returnFocus.current = false;
+      trigger.current?.focus();
+    }
+  }, [open]);
 
   // Gợi ý: chờ ngừng gõ 150ms rồi mới hỏi server, hủy yêu cầu cũ khi gõ tiếp.
   useEffect(() => {
@@ -128,9 +144,14 @@ export default function SearchSpotlight() {
         type="button"
         onClick={openIt}
         aria-haspopup="dialog"
-        className={`flex h-9 w-full items-center justify-between rounded-md border border-tide bg-ink pl-3 pr-2.5 text-base text-fog hover:border-wisp/60 md:text-sm ${open ? "invisible" : ""}`}
+        aria-label={compact ? "Tìm truyện" : undefined}
+        className={`${
+          compact
+            ? "grid size-9 place-items-center rounded-md text-bone/85 hover:bg-tide hover:text-wisp"
+            : "flex h-9 w-full items-center justify-between rounded-md border border-tide bg-ink pl-3 pr-2.5 text-base text-fog hover:border-wisp/60 md:text-sm"
+        } ${open ? "invisible" : ""}`}
       >
-        Tìm truyện
+        {!compact && "Tìm truyện"}
         {icon}
       </button>
 
@@ -145,11 +166,11 @@ export default function SearchSpotlight() {
           >
             <div ref={veil} onPointerDown={close} className="absolute inset-0 bg-ink/70 backdrop-blur-xl" />
 
-            {/* Cùng cỡ với nút trong header, chỉ đổi chỗ: giữa ngang, cách trên 18% màn hình */}
+            {/* Cao bằng nút trong header, giữa ngang, cách trên 18% màn hình */}
             <div
               ref={box}
               className="fixed left-1/2 top-[18vh]"
-              style={{ width: origin.current!.width, height: origin.current!.height, marginLeft: -origin.current!.width / 2 }}
+              style={{ width: boxW.current, height: origin.current!.height, marginLeft: -boxW.current / 2 }}
             >
               <Form action="/truyen" role="search" onSubmit={close} className="h-full">
                 <input

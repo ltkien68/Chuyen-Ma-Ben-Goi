@@ -69,9 +69,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
         </nav>
 
         <div className="hidden items-center gap-2 justify-self-end lg:flex">
-          <div className="w-44 xl:w-60">
-            <SearchSpotlight />
-          </div>
+          <SearchSpotlight compact />
           <AccountMenu />
         </div>
 
@@ -91,7 +89,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
             </div>
             <p className="mb-1 mt-5 px-3 text-xs text-fog">Thể loại</p>
             <GenreList genres={genres} />
-            <AccountMenu className="mt-5 border-t border-tide pt-4" />
+            <AccountMenu inline className="mt-5 border-t border-tide pt-4" />
           </div>
         </Flyout>
       </div>

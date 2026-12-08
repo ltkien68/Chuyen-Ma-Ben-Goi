@@ -17,7 +17,8 @@ const ACCESS_TTL = 15 * 60;
 const REFRESH_TTL = 30 * 24 * 60 * 60;
 const REUSE_GRACE_MS = 10_000; // 2 tab cùng làm mới một lúc thì tab sau không bị coi là đánh cắp
 
-export type SessionUser = { id: number; name: string };
+export type SessionUser = { id: number; name: string; avatar: string | null };
+export const toSession = (u: { id: number; name: string; avatarUrl: string | null }): SessionUser => ({ id: u.id, name: u.name, avatar: u.avatarUrl });
 
 let key: Uint8Array | undefined;
 function jwtKey() {
@@ -36,15 +37,20 @@ const cookieBase = {
   path: "/",
 };
 
-async function setCookies(user: SessionUser, refresh: string) {
-  const access = await new SignJWT({ name: user.name })
+/** Ký lại access token, ví dụ sau khi đổi tên hoặc ảnh đại diện. Chỉ dùng trong Server Action / Route Handler. */
+export async function setAccess(user: SessionUser) {
+  const access = await new SignJWT({ name: user.name, avatar: user.avatar })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(String(user.id))
     .setIssuedAt()
     .setExpirationTime(`${ACCESS_TTL}s`)
     .sign(jwtKey());
+  (await cookies()).set(ACCESS, access, { ...cookieBase, maxAge: ACCESS_TTL });
+}
+
+async function setCookies(user: SessionUser, refresh: string) {
+  await setAccess(user);
   const jar = await cookies();
-  jar.set(ACCESS, access, { ...cookieBase, maxAge: ACCESS_TTL });
   jar.set(REFRESH, refresh, { ...cookieBase, maxAge: REFRESH_TTL });
   jar.set(HINT, "1", { ...cookieBase, httpOnly: false, maxAge: REFRESH_TTL });
 }
@@ -73,7 +79,7 @@ export async function readUser(): Promise<SessionUser | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, jwtKey(), { algorithms: ["HS256"] });
-    return { id: Number(payload.sub), name: String(payload.name) };
+    return { id: Number(payload.sub), name: String(payload.name), avatar: typeof payload.avatar === "string" ? payload.avatar : null };
   } catch {
     return null; // hết hạn hoặc sai chữ ký
   }
@@ -87,7 +93,7 @@ async function rotate(): Promise<SessionUser | null> {
 
   if (row.revokedAt) {
     // Vừa bị request song song làm mới: vẫn nhận người dùng cho request này, cookie mới do request kia gửi về.
-    if (Date.now() - row.revokedAt.getTime() <= REUSE_GRACE_MS) return { id: row.user.id, name: row.user.name };
+    if (Date.now() - row.revokedAt.getTime() <= REUSE_GRACE_MS) return toSession(row.user);
     await prisma.refreshToken.updateMany({ where: { family: row.family, revokedAt: null }, data: { revokedAt: new Date() } });
     await clearCookies();
     return null;
@@ -95,7 +101,7 @@ async function rotate(): Promise<SessionUser | null> {
   if (row.expiresAt < new Date()) return clearCookies().then(() => null);
 
   // Chỉ một request thắng khi 2 request cùng làm mới bằng một token.
-  const user = { id: row.user.id, name: row.user.name };
+  const user = toSession(row.user);
   const { count } = await prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
   if (count === 0) return user; // request song song đã làm mới trước, xem nhánh ân hạn ở trên
 

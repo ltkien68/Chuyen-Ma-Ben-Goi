@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { dummyHash, hashPassword, verifyPassword } from "./password";
-import { endUserSession, startUserSession } from "./session";
+import { endUserSession, startUserSession, toSession } from "./session";
 
 export type AuthState = { error?: string; email?: string; name?: string };
 
@@ -24,7 +24,7 @@ export async function register(_: AuthState, fd: FormData): Promise<AuthState> {
 
   try {
     const user = await prisma.user.create({ data: { email, name, passwordHash: await hashPassword(password) } });
-    await startUserSession({ id: user.id, name: user.name });
+    await startUserSession(toSession(user));
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
       return { ...keep, error: "Email này đã có tài khoản. Hãy đăng nhập." };
@@ -41,7 +41,7 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   const ok = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
   if (!user || !ok) return { email, error: "Email hoặc mật khẩu không đúng." };
 
-  await startUserSession({ id: user.id, name: user.name });
+  await startUserSession(toSession(user));
   redirect("/");
 }
 

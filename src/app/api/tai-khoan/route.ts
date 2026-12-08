@@ -4,5 +4,5 @@ import { currentUser } from "@/lib/auth/session";
 // POST: cookie SameSite=Lax không đi kèm POST từ trang khác, và route này có thể ghi cookie (làm mới token).
 export async function POST() {
   const user = await currentUser();
-  return Response.json({ user: user && { name: user.name } }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ user: user && { name: user.name, avatar: user.avatar } }, { headers: { "Cache-Control": "no-store" } });
 }

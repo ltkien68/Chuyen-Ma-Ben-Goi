@@ -1,0 +1,72 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { uploadToCloudinary } from "@/lib/admin/cloudinary";
+import { hashPassword, verifyPassword } from "./password";
+import { currentUser, setAccess, startUserSession, toSession } from "./session";
+
+export type Profile = { name: string; email: string; avatar: string | null };
+export type ProfileState = { error?: string; ok?: string };
+
+const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoảng 20–60 KB
+
+/** Thông tin tài khoản đang đăng nhập, hoặc null. */
+export async function getProfile(): Promise<Profile | null> {
+  const me = await currentUser();
+  if (!me) return null;
+  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true } });
+  return u && { name: u.name, email: u.email, avatar: u.avatarUrl };
+}
+
+// Lưu thay đổi rồi ký lại access token, để header thấy tên / ảnh mới ngay.
+async function saveUser(id: number, data: { name?: string; avatarUrl?: string | null }) {
+  const u = await prisma.user.update({ where: { id }, data });
+  await setAccess(toSession(u));
+}
+
+export async function updateName(_: ProfileState, fd: FormData): Promise<ProfileState> {
+  const me = await currentUser();
+  if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  const name = String(fd.get("name") ?? "").trim();
+  if (name.length < 2 || name.length > 40) return { error: "Tên hiển thị cần từ 2 đến 40 ký tự." };
+  await saveUser(me.id, { name });
+  return { ok: "Đã đổi tên." };
+}
+
+export async function changePassword(_: ProfileState, fd: FormData): Promise<ProfileState> {
+  const me = await currentUser();
+  if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  const current = String(fd.get("current") ?? "");
+  const next = String(fd.get("password") ?? "");
+  if (next.length < 8 || next.length > 128) return { error: "Mật khẩu mới cần từ 8 đến 128 ký tự." };
+  if (next !== String(fd.get("confirm") ?? "")) return { error: "Hai lần nhập mật khẩu mới không khớp." };
+
+  const u = await prisma.user.findUnique({ where: { id: me.id } });
+  if (!u || !(await verifyPassword(current, u.passwordHash))) return { error: "Mật khẩu hiện tại không đúng." };
+
+  await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(next) } });
+  // Đăng xuất mọi thiết bị khác: thu hồi hết refresh token rồi cấp phiên mới cho thiết bị này.
+  await prisma.refreshToken.updateMany({ where: { userId: u.id, revokedAt: null }, data: { revokedAt: new Date() } });
+  await startUserSession(toSession(u));
+  return { ok: "Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất." };
+}
+
+export async function uploadAvatar(fd: FormData): Promise<{ url?: string; error?: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  const file = fd.get("file");
+  if (!(file instanceof File) || !file.type.startsWith("image/")) return { error: "Hãy chọn một file ảnh." };
+  if (file.size > MAX_AVATAR_BYTES) return { error: "Ảnh quá lớn." };
+  try {
+    const url = await uploadToCloudinary(file, "chuyen-ma-ben-goi/avatar");
+    await saveUser(me.id, { avatarUrl: url });
+    return { url };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Không tải được ảnh lên." };
+  }
+}
+
+export async function removeAvatar(): Promise<void> {
+  const me = await currentUser();
+  if (me) await saveUser(me.id, { avatarUrl: null });
+}
