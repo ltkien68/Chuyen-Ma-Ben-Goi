@@ -9,10 +9,10 @@ export default function StoryCard({ story, rank }: { story: StoryCardData; rank?
       <div className="aspect-[3/4] overflow-hidden rounded-lg border border-tide transition-colors duration-200 group-hover:border-wisp">
         <StoryCover id={story.id} title={story.title} coverUrl={story.coverUrl} />
       </div>
-      <div className="mt-3 flex items-start gap-3">
+      <div className="mt-3 flex items-baseline gap-3">
         {rank && <span className="font-display text-5xl leading-[0.8] text-wisp">{rank}</span>}
         <div className="min-w-0">
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug group-hover:text-wisp">{story.title}</h3>
+          <h3 className={`line-clamp-2 font-semibold group-hover:text-wisp ${rank ? "text-lg leading-tight md:text-xl" : "text-sm leading-snug"}`}>{story.title}</h3>
           {genre && !rank && <p className="mt-1 text-xs text-fog">{genre.name}</p>}
         </div>
       </div>
