@@ -7,6 +7,9 @@ import { getRelated, getStory } from "@/lib/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Trả mảng rỗng: không dựng sẵn lúc build, nhưng mỗi trang dựng lần đầu sẽ được cache 5 phút như trang chủ.
+export const generateStaticParams = async () => [];
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const story = await getStory((await params).slug);
   return story ? { title: story.title, description: story.summary } : {};
