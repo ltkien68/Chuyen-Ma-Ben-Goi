@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* Bảng màu xanh đậm – đen. Đổi màu toàn site chỉ cần sửa ở đây. */
+@theme {
+  --color-ink: #04070d;        /* nền chính */
+  --color-abyss: #0a1426;      /* nền khối, header */
+  --color-tide: #16294a;       /* viền, hover */
+  --color-lantern: #2563eb;    /* nút chính */
+  --color-wisp: #8db3ff;       /* chữ nhấn */
+  --color-bone: #dde5f2;       /* chữ chính */
+  --color-fog: #7d8ba6;        /* chữ phụ */
+
+  --font-display: var(--font-grenze), serif;
+  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+  --font-read: var(--font-literata), Georgia, serif;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-wisp);
+  outline-offset: 2px;
+}
+
+/* Ẩn thanh cuộn ngang của banner trượt */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

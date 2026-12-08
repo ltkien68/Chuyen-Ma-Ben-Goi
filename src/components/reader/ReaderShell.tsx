@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const THEMES = {
+  dem: { label: "Đêm", className: "bg-ink text-bone" },
+  giay: { label: "Giấy", className: "bg-[#ece4d3] text-[#2a2418]" },
+} as const;
+type Theme = keyof typeof THEMES;
+const SIZES = [16, 18, 20, 22, 24];
+
+type Props = {
+  storyTitle: string;
+  storyHref: string;
+  chapterLabel: string;
+  prevHref?: string;
+  nextHref?: string;
+  children: React.ReactNode;
+};
+
+export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevHref, nextHref, children }: Props) {
+  const [theme, setTheme] = useState<Theme>("dem");
+  const [size, setSize] = useState(18);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Đọc cài đặt đã lưu sau khi mount để tránh lệch HTML giữa server và client.
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("reader") ?? "{}");
+    if (saved.theme in THEMES) setTheme(saved.theme);
+    if (SIZES.includes(saved.size)) setSize(saved.size);
+  }, []);
+
+  const save = (next: { theme?: Theme; size?: number }) => {
+    const t = next.theme ?? theme;
+    const s = next.size ?? size;
+    setTheme(t);
+    setSize(s);
+    localStorage.setItem("reader", JSON.stringify({ theme: t, size: s }));
+  };
+
+  const btn = "flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-fog hover:text-bone aria-disabled:pointer-events-none aria-disabled:opacity-30";
+
+  return (
+    <div className={`min-h-dvh transition-colors ${THEMES[theme].className}`}>
+      <header className="sticky top-0 z-30 border-b border-tide bg-abyss text-bone">
+        <div className="mx-auto flex h-12 max-w-3xl items-center gap-3 px-4 text-sm">
+          <Link href={storyHref} className="flex min-w-0 items-center gap-2 font-semibold hover:text-wisp">
+            <span aria-hidden="true">‹</span>
+            <span className="truncate">{storyTitle}</span>
+          </Link>
+          <span className="ml-auto hidden truncate text-xs text-fog sm:block">{chapterLabel}</span>
+        </div>
+      </header>
+
+      <article className="mx-auto max-w-[36rem] px-5 pb-40 pt-10 font-read leading-[1.8]" style={{ fontSize: size }}>
+        {children}
+      </article>
+
+      {showSettings && (
+        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm rounded-xl border border-tide bg-abyss p-4 text-bone shadow-2xl shadow-black">
+          <p className="mb-2 text-xs text-fog">Cỡ chữ</p>
+          <div className="flex items-center gap-3">
+            <button onClick={() => save({ size: SIZES[Math.max(0, SIZES.indexOf(size) - 1)] })} className="size-10 rounded-md bg-tide" aria-label="Giảm cỡ chữ">A-</button>
+            <span className="flex-1 text-center text-sm">{size}px</span>
+            <button onClick={() => save({ size: SIZES[Math.min(SIZES.length - 1, SIZES.indexOf(size) + 1)] })} className="size-10 rounded-md bg-tide" aria-label="Tăng cỡ chữ">A+</button>
+          </div>
+          <p className="mb-2 mt-4 text-xs text-fog">Nền</p>
+          <div className="flex gap-2">
+            {(Object.keys(THEMES) as Theme[]).map((t) => (
+              <button
+                key={t}
+                onClick={() => save({ theme: t })}
+                aria-pressed={theme === t}
+                className={`flex-1 rounded-md border py-2 text-sm ${theme === t ? "border-wisp text-wisp" : "border-tide"}`}
+              >
+                {THEMES[t].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <nav
+        aria-label="Điều hướng chương"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center rounded-2xl border border-tide bg-abyss/95 px-2 backdrop-blur"
+      >
+        <Link href={prevHref ?? "#"} aria-disabled={!prevHref} className={btn}>
+          <span className="text-lg leading-none">‹</span>Chương trước
+        </Link>
+        <Link href={storyHref} className={btn}>
+          <span className="text-lg leading-none">≡</span>Danh sách
+        </Link>
+        <button onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings} className={btn}>
+          <span className="text-lg leading-none">Aa</span>Cài đặt
+        </button>
+        <Link href={nextHref ?? "#"} aria-disabled={!nextHref} className={btn}>
+          <span className="text-lg leading-none">›</span>Chương sau
+        </Link>
+      </nav>
+    </div>
+  );
+}

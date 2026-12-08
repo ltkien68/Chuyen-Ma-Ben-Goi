@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Genre {
+  id      Int     @id @default(autoincrement())
+  name    String  @unique
+  slug    String  @unique
+  stories Story[]
+}
+
+model Story {
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  title      String
+  summary    String
+  author     String    @default("Chuyện Ma Bên Gối")
+  coverUrl   String?
+  featured   Boolean   @default(false) // hiện ở banner trang chủ
+  views      Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  genres     Genre[]
+  chapters   Chapter[]
+
+  @@index([createdAt])
+  @@index([views])
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  storyId   Int
+  number    Int
+  title     String
+  content   String   // đoạn văn cách nhau bằng dòng trống
+  createdAt DateTime @default(now())
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, number])
+}
