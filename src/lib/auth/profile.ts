@@ -1,11 +1,12 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { userTags, type GenreTag } from "@/lib/ranking";
 import { uploadToCloudinary } from "@/lib/admin/cloudinary";
 import { hashPassword, verifyPassword } from "./password";
 import { currentUser, setAccess, startUserSession, toSession } from "./session";
 
-export type Profile = { name: string; email: string; avatar: string | null };
+export type Profile = { name: string; email: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[] };
 export type ProfileState = { error?: string; ok?: string };
 
 const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoảng 20–60 KB
@@ -14,8 +15,11 @@ const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoản
 export async function getProfile(): Promise<Profile | null> {
   const me = await currentUser();
   if (!me) return null;
-  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true } });
-  return u && { name: u.name, email: u.email, avatar: u.avatarUrl };
+  const [u, tags] = await Promise.all([
+    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true, tagGenreId: true } }),
+    userTags(me.id),
+  ]);
+  return u && { name: u.name, email: u.email, avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags };
 }
 
 // Lưu thay đổi rồi ký lại access token, để header thấy tên / ảnh mới ngay.
@@ -69,4 +73,17 @@ export async function uploadAvatar(fd: FormData): Promise<{ url?: string; error?
 export async function removeAvatar(): Promise<void> {
   const me = await currentUser();
   if (me) await saveUser(me.id, { avatarUrl: null });
+}
+
+/** Chọn tag hiển thị (null = ẩn). Chỉ nhận tag đã mở khóa. */
+export async function setTag(genreId: number | null): Promise<ProfileState> {
+  const me = await currentUser();
+  if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  if (genreId !== null) {
+    if (!Number.isInteger(genreId)) return { error: "Tag không hợp lệ." };
+    const tag = (await userTags(me.id)).find((t) => t.genreId === genreId);
+    if (!tag?.unlocked) return { error: "Bạn chưa mở khóa tag này." };
+  }
+  await prisma.user.update({ where: { id: me.id }, data: { tagGenreId: genreId } });
+  return { ok: genreId === null ? "Đã ẩn tag." : "Đã đổi tag hiển thị." };
 }

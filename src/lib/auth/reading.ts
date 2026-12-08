@@ -10,11 +10,15 @@ export async function saveProgress(storyId: number, chapter: number) {
   if (!user) return;
   const exists = await prisma.chapter.findUnique({ where: { storyId_number: { storyId, number: chapter } }, select: { id: true } });
   if (!exists) return;
-  await prisma.readingProgress.upsert({
-    where: { userId_storyId: { userId: user.id, storyId } },
-    create: { userId: user.id, storyId, chapter },
-    update: { chapter },
-  });
+  await prisma.$transaction([
+    prisma.readingProgress.upsert({
+      where: { userId_storyId: { userId: user.id, storyId } },
+      create: { userId: user.id, storyId, chapter },
+      update: { chapter },
+    }),
+    // Chương đã đọc rồi thì bỏ qua: xếp hạng và tag đếm mỗi chương một lần.
+    prisma.chapterRead.createMany({ data: { userId: user.id, chapterId: exists.id }, skipDuplicates: true }),
+  ]);
 }
 
 export type ReadingItem = {

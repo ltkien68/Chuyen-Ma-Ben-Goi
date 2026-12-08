@@ -12,6 +12,7 @@ model Genre {
   name    String  @unique
   slug    String  @unique
   stories Story[]
+  taggedBy User[]  // người đang hiện tag của thể loại này
 }
 
 model Story {
@@ -41,6 +42,7 @@ model Chapter {
   content   String   // đoạn văn cách nhau bằng dòng trống
   createdAt DateTime @default(now())
   story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  reads     ChapterRead[]
 
   @@unique([storyId, number])
 }
@@ -52,9 +54,12 @@ model User {
   name          String
   passwordHash  String         // scrypt, xem src/lib/auth/password.ts
   avatarUrl     String?        // Cloudinary; trống thì hiện chữ cái đầu của tên
+  tagGenreId    Int?           // tag đang hiện (theo thể loại), null = ẩn. Xem src/lib/tags.ts
   createdAt     DateTime       @default(now())
   refreshTokens RefreshToken[]
   reading       ReadingProgress[]
+  chaptersRead  ChapterRead[]
+  tagGenre      Genre?         @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
 }
 
 // Chỉ lưu hash của refresh token. Mỗi lần làm mới thì token cũ bị thu hồi, token mới cùng `family`.
@@ -83,4 +88,16 @@ model ReadingProgress {
 
   @@id([userId, storyId])
   @@index([userId, updatedAt])
+}
+
+// Mỗi chương một người chỉ tính một lần: dùng cho bảng xếp hạng và tag theo thể loại.
+model ChapterRead {
+  userId    Int
+  chapterId Int
+  readAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@id([userId, chapterId])
+  @@index([readAt])
 }

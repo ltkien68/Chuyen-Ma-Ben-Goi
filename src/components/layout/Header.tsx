@@ -66,6 +66,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
           </Flyout>
           <Link href="/truyen?sap-xep=doc-nhieu" className={navItem}>Truyện hay</Link>
           <Link href="/truyen" className={navItem}>Tất cả truyện</Link>
+          <Link href="/xep-hang" className={navItem}>Xếp hạng</Link>
         </nav>
 
         <div className="hidden items-center gap-2 justify-self-end lg:flex">
@@ -84,8 +85,9 @@ export default function Header({ genres }: { genres: Genre[] }) {
           <div className={`${panel} absolute inset-x-0 top-14 [--d:200ms] max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-tide bg-abyss p-4`}>
             <SearchSpotlight />
             <div className="mt-4 flex gap-2 text-sm font-medium">
-              <Link href="/truyen?sap-xep=doc-nhieu" className="flex-1 rounded-md bg-tide px-3 py-2.5 text-center">Truyện hay</Link>
-              <Link href="/truyen" className="flex-1 rounded-md bg-tide px-3 py-2.5 text-center">Tất cả truyện</Link>
+              <Link href="/truyen?sap-xep=doc-nhieu" className="flex-1 whitespace-nowrap rounded-md bg-tide px-2 py-2.5 text-center">Truyện hay</Link>
+              <Link href="/truyen" className="flex-1 whitespace-nowrap rounded-md bg-tide px-2 py-2.5 text-center">Tất cả truyện</Link>
+              <Link href="/xep-hang" className="flex-1 whitespace-nowrap rounded-md bg-tide px-2 py-2.5 text-center">Xếp hạng</Link>
             </div>
             <p className="mb-1 mt-5 px-3 text-xs text-fog">Thể loại</p>
             <GenreList genres={genres} />

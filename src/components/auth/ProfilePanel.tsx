@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import CoverCropper from "@/components/admin/CoverCropper";
 import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui";
-import { changePassword, getProfile, removeAvatar, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
+import { changePassword, getProfile, removeAvatar, setTag, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
+import { TAG_AT } from "@/lib/tags";
 import Avatar from "./Avatar";
+import TagBadge from "./TagBadge";
 
 // Báo cho header (AccountMenu) lấy lại tên và ảnh mới.
 const notifyHeader = () => window.dispatchEvent(new Event("tai-khoan"));
@@ -86,7 +88,10 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
       <Avatar name={profile.name} url={profile.avatar} className="size-20 text-3xl" />
       <div className="min-w-0 flex-1 space-y-3">
         <div>
-          <p className="truncate font-semibold">{profile.name}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            <span className="truncate">{profile.name}</span>
+            {shownTag(profile) && <TagBadge tag={shownTag(profile)!} />}
+          </p>
           <p className="truncate text-sm text-fog">{profile.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -124,6 +129,55 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
   );
 }
 
+const shownTag = (p: Profile) => p.tags.find((t) => t.genreId === p.tagGenreId)?.tag;
+
+function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
+  const [state, setState] = useState<ProfileState>({});
+  const [pending, start] = useTransition();
+  const pick = (id: number | null) =>
+    start(async () => {
+      const r = await setTag(id);
+      setState(r);
+      if (r.ok) onSaved();
+    });
+  const option = "flex items-center gap-3 rounded-lg border border-tide px-3 py-2 text-sm";
+
+  return (
+    <fieldset className={`${card} space-y-4`} disabled={pending} aria-labelledby="danh-hieu">
+      <div>
+        <h2 id="danh-hieu" className="font-semibold">Danh hiệu</h2>
+        <p className={hint}>Đọc {TAG_AT} chương của một thể loại để mở khóa danh hiệu. Danh hiệu được chọn hiện cạnh tên bạn ở trang này và bảng xếp hạng.</p>
+      </div>
+      <div className="space-y-2">
+        <label className={`${option} cursor-pointer`}>
+          <input type="radio" name="tag" checked={profile.tagGenreId === null} onChange={() => pick(null)} className="accent-wisp" />
+          Không hiện danh hiệu
+        </label>
+        {profile.tags.map((t) => (
+          <label key={t.genreId} className={`${option} ${t.unlocked ? "cursor-pointer" : "opacity-60"}`}>
+            <input
+              type="radio"
+              name="tag"
+              disabled={!t.unlocked}
+              checked={profile.tagGenreId === t.genreId}
+              onChange={() => pick(t.genreId)}
+              className="accent-wisp"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">{t.tag}</span>
+              <span className="block text-xs text-fog">{t.genre}</span>
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-fog">
+              {t.unlocked ? "Đã mở" : `${t.read}/${TAG_AT} chương`}
+            </span>
+          </label>
+        ))}
+      </div>
+      <Message state={state} />
+    </fieldset>
+  );
+}
+
 /** Trang quản lý tài khoản. Lấy dữ liệu ở trình duyệt vì server action làm mới được token khi hết hạn. */
 export default function ProfilePanel() {
   const router = useRouter();
@@ -146,6 +200,7 @@ export default function ProfilePanel() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <AvatarCard profile={profile} onSaved={saved} />
+      <TagsCard profile={profile} onSaved={() => load()} />
       <NameForm name={profile.name} onSaved={saved} />
       <PasswordForm />
     </div>
