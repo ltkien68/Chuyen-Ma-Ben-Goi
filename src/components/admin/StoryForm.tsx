@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import StoryCover from "@/components/story/StoryCover";
-import { saveStory, type FormState } from "@/lib/admin/actions";
+import { saveStory, uploadCover, type FormState } from "@/lib/admin/actions";
 import { slugify } from "@/lib/slug";
-import { btnPrimary, field, hint, label } from "./ui";
+import CoverCropper from "./CoverCropper";
+import { btnGhost, btnPrimary, field, hint, label } from "./ui";
+
 
 type Story = {
   id: number;
@@ -22,8 +24,26 @@ export default function StoryForm({ story, genres }: { story?: Story; genres: { 
   const [title, setTitle] = useState(story?.title ?? "");
   const [slug, setSlug] = useState(story?.slug ?? "");
   const [coverUrl, setCoverUrl] = useState(story?.coverUrl ?? "");
+  const [upload, setUpload] = useState<{ busy?: boolean; error?: string; done?: boolean }>({});
+  const picker = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const checked = new Set(story?.genres.map((g) => g.id));
   const finalSlug = slugify(slug || title);
+
+  // Ảnh đã cắt (WebP 900x1200, khoảng 100KB) mới được gửi lên Cloudinary.
+  async function uploadCropped(blob: Blob) {
+    setCropping(null);
+    setUpload({ busy: true });
+    try {
+      const fd = new FormData();
+      fd.append("file", blob, "bia.webp");
+      const res = await uploadCover(fd);
+      if (res.url) setCoverUrl(res.url);
+      setUpload(res.url ? { done: true } : { error: res.error });
+    } catch (e) {
+      setUpload({ error: e instanceof Error ? e.message : "Tải ảnh lên thất bại." });
+    }
+  }
 
   return (
     <form action={action} className="grid gap-8 lg:grid-cols-[1fr_14rem]">
@@ -58,6 +78,18 @@ export default function StoryForm({ story, genres }: { story?: Story; genres: { 
           <div>
             <label htmlFor="coverUrl" className={label}>Link ảnh bìa</label>
             <input id="coverUrl" name="coverUrl" type="url" value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://… (không bắt buộc)" className={field} />
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <input ref={picker} type="file" accept="image/*" hidden onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) setCropping(f);
+                  e.target.value = ""; // chọn lại cùng file vẫn mở khung cắt
+                }} />
+              <button type="button" disabled={upload.busy} onClick={() => picker.current?.click()} className={`${btnGhost} py-1.5 disabled:opacity-60`}>
+                {upload.busy ? "Đang tải ảnh lên…" : "Chọn ảnh từ máy"}
+              </button>
+              {upload.error && <p role="alert" className="text-xs text-ember">{upload.error}</p>}
+              {upload.done && <p role="status" className="text-xs text-wisp">Đã tải lên. Bấm lưu để dùng ảnh này.</p>}
+            </div>
           </div>
         </div>
 
@@ -84,7 +116,7 @@ export default function StoryForm({ story, genres }: { story?: Story; genres: { 
         </label>
 
         <div className="flex items-center gap-4">
-          <button disabled={pending} className={btnPrimary}>
+          <button disabled={pending || upload.busy} className={btnPrimary}>
             {pending ? "Đang lưu…" : story ? "Lưu thay đổi" : "Tạo truyện"}
           </button>
           {state.error && <p role="alert" className="text-sm text-ember">{state.error}</p>}
@@ -99,6 +131,7 @@ export default function StoryForm({ story, genres }: { story?: Story; genres: { 
           <StoryCover id={story?.id ?? 1} title={title || "Tiêu đề truyện"} coverUrl={/^https?:\/\//.test(coverUrl) ? coverUrl : null} />
         </div>
       </div>
+      {cropping && <CoverCropper file={cropping} onCancel={() => setCropping(null)} onDone={uploadCropped} />}
     </form>
   );
 }

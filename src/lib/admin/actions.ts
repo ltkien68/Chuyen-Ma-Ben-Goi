@@ -6,6 +6,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { slugify } from "@/lib/slug";
 import { checkPassword, endSession, requireAdmin, startSession } from "./auth";
+import { uploadToCloudinary } from "./cloudinary";
 
 export type FormState = { error?: string; saved?: boolean };
 
@@ -32,6 +33,23 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
 export async function logout() {
   await endSession();
   redirect("/quan-tri/dang-nhap");
+}
+
+/* ---------- Ảnh bìa ---------- */
+
+// Ảnh đã được thu nhỏ trên trình duyệt; giới hạn ở đây chặn ai gửi thẳng file lớn.
+const MAX_COVER_BYTES = 900_000;
+
+export async function uploadCover(fd: FormData): Promise<{ url?: string; error?: string }> {
+  await requireAdmin();
+  const file = fd.get("file");
+  if (!(file instanceof File) || !file.type.startsWith("image/")) return { error: "Chỉ nhận file ảnh." };
+  if (file.size > MAX_COVER_BYTES) return { error: "Ảnh vẫn quá lớn sau khi thu nhỏ (tối đa 900KB)." };
+  try {
+    return { url: await uploadToCloudinary(file) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Tải ảnh lên thất bại." };
+  }
 }
 
 /* ---------- Truyện ---------- */
