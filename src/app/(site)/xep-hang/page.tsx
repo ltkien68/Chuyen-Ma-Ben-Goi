@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ViewTransition } from "react";
 import Avatar from "@/components/auth/Avatar";
 import TagBadge from "@/components/auth/TagBadge";
+import { StreakCount } from "@/components/Fire";
 import PillTabs from "@/components/PillTabs";
 import SectionHeading from "@/components/story/SectionHeading";
 import { topReaders } from "@/lib/ranking";
@@ -45,6 +46,12 @@ export default async function RankingPage({ searchParams }: Props) {
                     <span className="truncate font-medium">{r.name}</span>
                     {r.tag && <TagBadge tag={r.tag} />}
                   </div>
+                  {r.streak > 0 && (
+                    <span title={`Chuỗi ${r.streak} ngày đọc liên tiếp`} className="shrink-0">
+                      <StreakCount n={r.streak} lit />
+                      <span className="sr-only"> ngày đọc liên tiếp</span>
+                    </span>
+                  )}
                   <span className="shrink-0 text-sm tabular-nums text-fog">
                     <span className="font-semibold text-bone">{r.chapters}</span> chương
                   </span>

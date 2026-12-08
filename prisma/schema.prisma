@@ -60,6 +60,7 @@ model User {
   refreshTokens RefreshToken[]
   reading       ReadingProgress[]
   chaptersRead  ChapterRead[]
+  readDays      ReadDay[]
   tagGenre      Genre?         @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
 }
 
@@ -101,4 +102,14 @@ model ChapterRead {
 
   @@id([userId, chapterId])
   @@index([readAt])
+}
+
+// Mỗi ngày (giờ Việt Nam) có mở chương thì có một dòng: dùng cho chuỗi ngày đọc (streak) và bảng năm ở trang cá nhân.
+model ReadDay {
+  userId   Int
+  day      DateTime @db.Date
+  chapters Int      @default(1) // số lần mở chương trong ngày, tính cả đọc lại
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
 }

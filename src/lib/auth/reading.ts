@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
+import { vnDay } from "@/lib/streak";
 import { currentUser } from "./session";
 
 /** Ghi chương vừa mở. Người chưa đăng nhập thì bỏ qua. */
@@ -18,6 +19,11 @@ export async function saveProgress(storyId: number, chapter: number) {
     }),
     // Chương đã đọc rồi thì bỏ qua: xếp hạng và tag đếm mỗi chương một lần.
     prisma.chapterRead.createMany({ data: { userId: user.id, chapterId: exists.id }, skipDuplicates: true }),
+    prisma.readDay.upsert({
+      where: { userId_day: { userId: user.id, day: new Date(vnDay()) } },
+      create: { userId: user.id, day: new Date(vnDay()) },
+      update: { chapters: { increment: 1 } },
+    }),
   ]);
 }
 

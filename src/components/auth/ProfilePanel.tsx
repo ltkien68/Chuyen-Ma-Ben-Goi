@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui"
 import { changePassword, getProfile, removeAvatar, setTag, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
 import { TAG_AT } from "@/lib/tags";
 import Avatar from "./Avatar";
+import StreakCalendar from "./StreakCalendar";
 import TagBadge from "./TagBadge";
 
 // Báo cho header (AccountMenu) lấy lại tên và ảnh mới.
@@ -200,6 +201,7 @@ export default function ProfilePanel() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <AvatarCard profile={profile} onSaved={saved} />
+      <StreakCalendar days={profile.days} className={card} />
       <TagsCard profile={profile} onSaved={() => load()} />
       <NameForm name={profile.name} onSaved={saved} />
       <PasswordForm />
