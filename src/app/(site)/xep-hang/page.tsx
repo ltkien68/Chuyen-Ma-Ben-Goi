@@ -59,11 +59,11 @@ export default async function RankingPage({ searchParams }: Props) {
                   </div>
                   {ky === "chuoi" ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-sm text-fog">
-                      <StreakCount n={r.value} lit /> ngày
+                      <StreakCount n={r.value} lit />
                     </span>
                   ) : (
                     <span className="shrink-0 text-sm tabular-nums text-fog">
-                      <span className="font-semibold text-bone">{r.value}</span> chương
+                      <span className="font-semibold text-bone">{r.value}</span>
                     </span>
                   )}
                 </li>
