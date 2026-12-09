@@ -21,6 +21,10 @@ export default function AdminNav() {
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="m10 2 2.4 5 5.4.6-4 3.7 1.1 5.4L10 14l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" /></svg>
             Đánh giá
           </Link>
+          <Link href="/quan-tri/cong-dong" className={link}>
+            <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="M3 4h14v10H9l-4 3v-3H3z" /></svg>
+            Cộng đồng
+          </Link>
           <Link href="/quan-tri/thong-ke" className={link}>
             <svg viewBox="0 0 20 20" className="size-4" aria-hidden="true"><path fill="currentColor" d="M3 16h14v2H3zm1-6h3v5H4zm5-6h3v11H9zm5 3h3v8h-3z" /></svg>
             Thống kê

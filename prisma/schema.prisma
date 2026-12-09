@@ -187,12 +187,14 @@ model Post {
   authorId  Int
   content   String         @db.VarChar(500)
   images    String[]
+  approved  Boolean        @default(false) // quản trị duyệt rồi mới hiện công khai; chủ bài luôn thấy bài của mình
   createdAt DateTime       @default(now())
   author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reactions PostReaction[]
   comments  Comment[]
 
   @@index([authorId, createdAt])
+  @@index([approved, id])
 }
 
 // Mỗi người một cảm xúc cho mỗi bài; bấm cảm xúc khác thì đổi, bấm lại thì bỏ.

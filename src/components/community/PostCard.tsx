@@ -104,7 +104,8 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
             </div>
           )}
 
-          <div className="-ml-2 mt-2 flex flex-wrap items-center gap-1">
+          {!post.approved && <p className="mt-3 rounded-md bg-tide px-3 py-2 text-xs text-fog">Bài đang chờ quản trị duyệt, chỉ mình bạn thấy. Duyệt xong mọi người mới thấy và thả cảm xúc, bình luận được.</p>}
+          <div className={`-ml-2 mt-2 flex flex-wrap items-center gap-1 ${post.approved ? "" : "hidden"}`}>
             {REACTIONS.map((r) => {
               const on = mine === r.type;
               const n = counts[r.type] ?? 0;

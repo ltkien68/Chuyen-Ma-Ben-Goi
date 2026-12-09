@@ -208,3 +208,28 @@ export async function replyReview(storyId: number, authorId: number, _: ReplySta
   revalidatePath("/quan-tri/danh-gia");
   return { ok: reply ? "Đã gửi phản hồi." : "Đã xóa phản hồi." };
 }
+
+/* ---------- Cộng đồng: duyệt bài, xóa bình luận ---------- */
+
+/** Duyệt bài: từ giờ mọi người thấy, thả cảm xúc và bình luận được. */
+export async function approvePost(id: number) {
+  await requireAdmin();
+  const pid = toId(id);
+  if (pid) await prisma.post.updateMany({ where: { id: pid }, data: { approved: true } });
+  revalidatePath("/quan-tri/cong-dong");
+}
+
+/** Từ chối (xóa) bài, kèm bình luận và cảm xúc nếu có. Ảnh trên Cloudinary vẫn còn. */
+export async function rejectPost(id: number) {
+  await requireAdmin();
+  const pid = toId(id);
+  if (pid) await prisma.post.deleteMany({ where: { id: pid } });
+  revalidatePath("/quan-tri/cong-dong");
+}
+
+export async function removeComment(id: number) {
+  await requireAdmin();
+  const cid = toId(id);
+  if (cid) await prisma.comment.deleteMany({ where: { id: cid } });
+  revalidatePath("/quan-tri/cong-dong");
+}

@@ -18,6 +18,7 @@ export type PostView = {
   comments: number;
   counts: Partial<Record<ReactionType, number>>;
   mine: ReactionType | null;
+  approved: boolean; // false: chỉ chủ bài thấy, chờ quản trị duyệt
 };
 export type CommentView = { id: number; authorId: number; author: string; avatar: string | null; content: string; createdAt: string };
 export type Feed = { posts: PostView[]; next: number | null; me: number | null; admin: boolean };
@@ -59,7 +60,10 @@ async function countsFor(postIds: number[]) {
 export async function loadFeed(cursor: number | null): Promise<Feed> {
   const [me, admin] = await Promise.all([currentUser(), isAdmin()]);
   const rows = await prisma.post.findMany({
-    where: cursor && Number.isInteger(cursor) ? { id: { lt: cursor } } : undefined,
+    where: {
+      ...(cursor && Number.isInteger(cursor) ? { id: { lt: cursor } } : {}),
+      OR: [{ approved: true }, { authorId: me?.id ?? -1 }], // bài chưa duyệt chỉ chủ bài thấy
+    },
     orderBy: { id: "desc" },
     take: PAGE + 1,
     select: {
@@ -67,6 +71,7 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
       authorId: true,
       content: true,
       images: true,
+      approved: true,
       createdAt: true,
       author: { select: { name: true, avatarUrl: true } },
       _count: { select: { comments: true } },
@@ -91,6 +96,7 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
       comments: p._count.comments,
       counts: counts.get(p.id) ?? {},
       mine: myType.get(p.id) ?? null,
+      approved: p.approved,
     })),
     next: rows.length > PAGE ? page[page.length - 1].id : null,
     me: me?.id ?? null,
@@ -129,7 +135,7 @@ export async function createPost(content: string, images: string[]): Promise<{ p
   return {
     post: {
       id: p.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, images: imgs,
-      createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null,
+      createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: false,
     },
   };
 }
@@ -148,7 +154,7 @@ export async function react(postId: number, type: ReactionType | null): Promise<
   const me = await currentUser();
   if (!me) return { error: "Hãy đăng nhập để thả cảm xúc." };
   if (!Number.isInteger(postId) || (type !== null && !isReaction(type))) return { error: "Yêu cầu không hợp lệ." };
-  if (!(await prisma.post.findUnique({ where: { id: postId }, select: { id: true } }))) return { error: "Bài không còn." };
+  if (!(await prisma.post.findFirst({ where: { id: postId, approved: true }, select: { id: true } }))) return { error: "Bài không còn." };
   if (type === null) await prisma.postReaction.deleteMany({ where: { userId: me.id, postId } });
   else await prisma.postReaction.upsert({ where: { userId_postId: { userId: me.id, postId } }, create: { userId: me.id, postId, type }, update: { type } });
   return { counts: (await countsFor([postId])).get(postId) ?? {} };
@@ -177,7 +183,7 @@ export async function addComment(postId: number, content: string): Promise<{ com
   if (hit) return { error: `Bình luận có từ không phù hợp ("${hit}"). Hãy sửa lại.` };
   const today = await prisma.comment.count({ where: { authorId: me.id, createdAt: { gte: new Date(Date.now() - DAY) } } });
   if (today >= COMMENTS_PER_DAY) return { error: "Hôm nay bạn bình luận khá nhiều rồi, hãy quay lại sau." };
-  if (!(await prisma.post.findUnique({ where: { id: postId }, select: { id: true } }))) return { error: "Bài không còn." };
+  if (!(await prisma.post.findFirst({ where: { id: postId, approved: true }, select: { id: true } }))) return { error: "Bài không còn." };
 
   const c = await prisma.comment.create({ data: { postId, authorId: me.id, content: text } });
   const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
