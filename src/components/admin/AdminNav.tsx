@@ -6,7 +6,7 @@ const link = "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-bone/8
 
 export default function AdminNav() {
   return (
-    <aside className="border-b border-tide bg-abyss lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r">
+    <aside className="sticky top-0 z-30 border-b border-tide bg-abyss lg:h-dvh lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r">
       <div className="flex items-center gap-2 px-4 py-3 lg:h-full lg:flex-col lg:items-stretch lg:gap-0 lg:py-5">
         <div className="mr-auto lg:mb-1 lg:mr-0 lg:px-3">
           <Logo />
