@@ -48,7 +48,7 @@ export default function AccountMenu({ inline = false, className = "" }: { inline
       if (pathname === "/tai-khoan") router.push("/");
     });
 
-  if (user === undefined) return <div className={`size-9 ${className}`} aria-hidden="true" />;
+  if (user === undefined) return <div className={`size-7 ${className}`} aria-hidden="true" />;
 
   if (!user && inline)
     return (
@@ -59,7 +59,7 @@ export default function AccountMenu({ inline = false, className = "" }: { inline
 
   if (!user)
     return (
-      <Link href="/dang-nhap" className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium text-bone/85 hover:bg-tide hover:text-wisp ${className}`}>
+      <Link href="/dang-nhap" className={`whitespace-nowrap px-2 py-1.5 text-xs tracking-[-0.01em] text-bone/80 transition-colors duration-200 hover:text-bone ${className}`}>
         Đăng nhập
       </Link>
     );
@@ -94,7 +94,7 @@ export default function AccountMenu({ inline = false, className = "" }: { inline
       {streak}
       <div className="group relative">
         <button type="button" aria-haspopup="menu" aria-label={`Tài khoản: ${user.name}`} className="block rounded-full ring-offset-2 ring-offset-abyss hover:ring-2 hover:ring-wisp/60">
-          <Avatar name={user.name} url={user.avatar} />
+          <Avatar name={user.name} url={user.avatar} className="size-7 text-xs" />
         </button>
         <div className="invisible absolute right-0 top-full z-50 w-56 pt-2 opacity-0 transition-[opacity,translate,visibility] duration-150 ease-out -translate-y-1 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
           <div role="menu" className="rounded-lg border border-tide bg-abyss p-1.5 shadow-2xl shadow-black">

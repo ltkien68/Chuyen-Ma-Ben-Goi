@@ -109,6 +109,17 @@ model ChapterRead {
 }
 
 // Mỗi ngày (giờ Việt Nam) có mở chương thì có một dòng: dùng cho chuỗi ngày đọc (streak) và bảng năm ở trang cá nhân.
+/// Lượt truy cập: mỗi dòng là một khách (cookie ngẫu nhiên) xem một trang trong một ngày (giờ VN).
+model Visit {
+  day     DateTime @db.Date
+  visitor String   @db.VarChar(36)
+  path    String   @db.VarChar(200)
+  views   Int      @default(1)
+
+  @@id([day, visitor, path])
+  @@index([day])
+}
+
 model ReadDay {
   userId   Int
   day      DateTime @db.Date

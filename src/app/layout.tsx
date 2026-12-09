@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, Grenze_Gotisch, Literata } from "next/font/google";
+import Track from "@/components/Track";
 import "./globals.css";
 
 const grenze = Grenze_Gotisch({ subsets: ["vietnamese"], weight: ["500", "700"], variable: "--font-grenze" });
@@ -16,7 +17,10 @@ export const viewport: Viewport = { themeColor: "#04070d" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${grenze.variable} ${beVietnam.variable} ${literata.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <Track />
+      </body>
     </html>
   );
 }

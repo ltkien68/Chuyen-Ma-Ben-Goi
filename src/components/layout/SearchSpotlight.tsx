@@ -147,7 +147,7 @@ export default function SearchSpotlight({ compact = false }: { compact?: boolean
         aria-label={compact ? "Tìm truyện" : undefined}
         className={`${
           compact
-            ? "grid size-9 place-items-center rounded-md text-bone/85 hover:bg-tide hover:text-wisp"
+            ? "grid size-8 place-items-center text-bone/80 transition-colors duration-200 hover:text-bone"
             : "flex h-9 w-full items-center justify-between rounded-md border border-tide bg-ink pl-3 pr-2.5 text-base text-fog hover:border-wisp/60 md:text-sm"
         } ${open ? "invisible" : ""}`}
       >

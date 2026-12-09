@@ -31,7 +31,7 @@ function Curtain() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 top-14 -z-10 hidden bg-ink/50 backdrop-blur-[20px] transition-opacity delay-80 duration-320 ease-apple group-open:block starting:opacity-0 group-data-closing:opacity-0 group-data-closing:delay-0 group-data-closing:duration-240"
+      className="pointer-events-none fixed inset-x-0 bottom-0 top-12 -z-10 hidden bg-ink/50 backdrop-blur-[20px] transition-opacity delay-80 duration-320 ease-apple group-open:block starting:opacity-0 group-data-closing:opacity-0 group-data-closing:delay-0 group-data-closing:duration-240"
     />
   );
 }
@@ -40,7 +40,8 @@ function Curtain() {
 const panel =
   "hidden group-open:block [clip-path:inset(0_-4rem_-4rem)] transition-[clip-path] duration-240 ease-apple starting:[clip-path:inset(0_-4rem_100%)] group-data-closing:[clip-path:inset(0_-4rem_100%)]";
 
-const navItem = "rounded-md px-3 py-1.5 text-bone/85 transition-colors hover:bg-tide hover:text-wisp";
+/* Kiểu apple.com: chữ 12px nét thường, trắng 80%, hover sáng hẳn lên; không nền ô. Đọc vẫn rõ nhờ tương phản cao và khoảng thở rộng. */
+const navItem = "flex h-full items-center px-2 text-xs tracking-[-0.01em] text-bone/80 transition-colors duration-200 hover:text-bone";
 
 /* Desktop, theo CSS thật của apple.com (globalnav):
    - Từng dòng: hiện dần + trượt xuống 4px trong 320ms, trễ = thứ tự dòng × 20ms + (cột + 1) × 80ms.
@@ -60,24 +61,19 @@ function DesktopFlyout({ genres }: { genres: Genre[] }) {
   return (
     // Khối hover cao bằng cả header để rê chuột từ chữ xuống bảng không bị đứt.
     <div className="flyout flex items-center self-stretch">
-      <button type="button" className={`${navItem} flex items-center gap-1 flyout-open:bg-tide flyout-open:text-wisp`}>
-        Thể loại
-        <svg viewBox="0 0 20 20" className="size-3.5 transition-transform duration-240 ease-apple flyout-open:rotate-180" aria-hidden="true">
-          <path fill="currentColor" d="M5.5 7.5 10 12l4.5-4.5z" />
-        </svg>
-      </button>
+      <button type="button" className={`${navItem} flyout-open:text-bone`}>Thể loại</button>
       <div
         aria-hidden="true"
-        className="pointer-events-none invisible fixed inset-x-0 bottom-0 top-14 -z-10 bg-ink/50 opacity-0 backdrop-blur-[20px] transition-[opacity,visibility] duration-320 ease-apple flyout-open:visible flyout-open:opacity-100 flyout-open:delay-80"
+        className="pointer-events-none invisible fixed inset-x-0 bottom-0 top-11 -z-10 bg-ink/50 opacity-0 backdrop-blur-[20px] transition-[opacity,visibility] duration-320 ease-apple flyout-open:visible flyout-open:opacity-100 flyout-open:delay-80"
       />
       <div className={dPanel}>
-        <div className="site-container flex gap-20 pb-12 pt-8">
+        <div className="site-container flex gap-[88px] pb-[84px] pt-10">
           <div style={v({ "--g": 0 })}>
-            <p className={`${dItem} mb-3 text-xs text-fog`} style={v({ "--i": 0 })}>Thể loại</p>
-            <ul className="grid grid-flow-col grid-rows-[repeat(6,auto)] gap-x-12 gap-y-1">
+            <p className={`${dItem} mb-2 text-xs text-fog`} style={v({ "--i": 0 })}>Thể loại</p>
+            <ul className="grid grid-flow-col grid-rows-[repeat(6,auto)] gap-x-12">
               {genres.map((g, i) => (
                 <li key={g.id} className={dItem} style={v({ "--i": i + 1 })}>
-                  <Link href={`/the-loai/${g.slug}`} className="block py-0.5 text-2xl font-semibold text-bone transition-colors hover:text-wisp">
+                  <Link href={`/the-loai/${g.slug}`} className="block py-1.5 text-2xl/7 font-semibold text-bone transition-colors hover:text-wisp">
                     {g.name}
                   </Link>
                 </li>
@@ -85,11 +81,11 @@ function DesktopFlyout({ genres }: { genres: Genre[] }) {
             </ul>
           </div>
           <div style={v({ "--g": 1 })}>
-            <p className={`${dItem} mb-3 text-xs text-fog`} style={v({ "--i": 0 })}>Khám phá</p>
-            <ul className="space-y-2">
+            <p className={`${dItem} mb-2 text-xs text-fog`} style={v({ "--i": 0 })}>Khám phá</p>
+            <ul>
               {more.map((m, i) => (
                 <li key={m.href} className={dItem} style={v({ "--i": i + 1 })}>
-                  <Link href={m.href} className="text-sm font-semibold text-bone transition-colors hover:text-wisp">{m.label}</Link>
+                  <Link href={m.href} className="block py-1.5 text-xs/4 font-semibold text-bone transition-colors hover:text-wisp">{m.label}</Link>
                 </li>
               ))}
             </ul>
@@ -105,12 +101,12 @@ export default function Header({ genres }: { genres: Genre[] }) {
     <header className="sticky top-0 z-40 border-b border-tide bg-abyss transition-[border-color] delay-360 has-[.flyout:hover]:border-transparent has-[.flyout:hover]:delay-0">
       {/* Không dùng backdrop-blur ở header: nó làm lớp màn `fixed` bên dưới bị giới hạn trong header. */}
       {/* lg: 3 cột (logo | nav | tìm kiếm), 2 cột ngoài bằng nhau nên nav luôn ở chính giữa */}
-      <div className="site-container flex h-14 items-center justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="site-container flex h-12 items-center lg:h-11 justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Logo className="justify-self-start" />
 
         {/* Desktop nav. Bảng menu ẩn bằng `hidden` (không phải cách <details> tự ẩn) để @starting-style chạy được khi mở. */}
         {/* Không đặt `relative` ở đây: bảng menu bám theo header để tràn hết bề ngang. */}
-        <nav className="hidden items-center gap-1 self-stretch text-sm font-medium lg:flex">
+        <nav className="hidden items-stretch gap-5 self-stretch lg:flex">
           <DesktopFlyout genres={genres} />
           <Link href="/truyen?sap-xep=doc-nhieu" className={navItem}>Truyện hay</Link>
           <Link href="/truyen" className={navItem}>Tất cả truyện</Link>
@@ -130,7 +126,7 @@ export default function Header({ genres }: { genres: Genre[] }) {
             </svg>
           </summary>
           <Curtain />
-          <div className={`${panel} absolute inset-x-0 top-14 [--d:200ms] max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-tide bg-abyss p-4`}>
+          <div className={`${panel} absolute inset-x-0 top-12 [--d:200ms] max-h-[calc(100dvh-3rem)] overflow-y-auto border-b border-tide bg-abyss p-4`}>
             <SearchSpotlight />
             <div className="mt-4 flex gap-2 text-sm font-medium">
               <Link href="/truyen?sap-xep=doc-nhieu" className="flex-1 whitespace-nowrap rounded-md bg-tide px-2 py-2.5 text-center">Truyện hay</Link>
