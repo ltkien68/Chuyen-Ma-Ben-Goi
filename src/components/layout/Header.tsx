@@ -54,9 +54,9 @@ const v = (o: Record<string, number>) => o as React.CSSProperties;
 
 function DesktopFlyout({ genres }: { genres: Genre[] }) {
   const more = [
-    { href: "/truyen?sap-xep=doc-nhieu", label: "Truyện hay" },
-    { href: "/truyen", label: "Tất cả truyện" },
-    { href: "/xep-hang", label: "Xếp hạng" },
+    { href: "/truyen?sap-xep=doc-nhieu", label: "Truyện hay", note: "Được đọc nhiều nhất" },
+    { href: "/truyen", label: "Tất cả truyện", note: "Toàn bộ kho truyện" },
+    { href: "/xep-hang", label: "Xếp hạng", note: "Người đọc chăm nhất" },
   ];
   return (
     // Khối hover cao bằng cả header để rê chuột từ chữ xuống bảng không bị đứt.
@@ -67,25 +67,31 @@ function DesktopFlyout({ genres }: { genres: Genre[] }) {
         className="pointer-events-none invisible fixed inset-x-0 bottom-0 top-11 -z-10 bg-ink/50 opacity-0 backdrop-blur-[20px] transition-[opacity,visibility] duration-320 ease-apple flyout-open:visible flyout-open:opacity-100 flyout-open:delay-80"
       />
       <div className={dPanel}>
-        <div className="site-container flex gap-[88px] pb-[84px] pt-10">
+        {/* Bố cục riêng: trái là lưới thể loại dạng dòng kẻ, phải là cột "Khám phá" có dòng mô tả, ngăn bằng vạch dọc. */}
+        <div className="site-container grid grid-cols-[1fr_16rem] gap-12 pb-10 pt-7">
           <div style={v({ "--g": 0 })}>
-            <p className={`${dItem} mb-2 text-xs text-fog`} style={v({ "--i": 0 })}>Thể loại</p>
-            <ul className="grid grid-flow-col grid-rows-[repeat(6,auto)] gap-x-12">
+            <p className={`${dItem} mb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-fog`} style={v({ "--i": 0 })}>Thể loại</p>
+            <ul className="grid grid-cols-3 gap-x-8">
               {genres.map((g, i) => (
                 <li key={g.id} className={dItem} style={v({ "--i": i + 1 })}>
-                  <Link href={`/the-loai/${g.slug}`} className="block py-1.5 text-2xl/7 font-semibold text-bone transition-colors hover:text-wisp">
+                  <Link href={`/the-loai/${g.slug}`} className="group/row flex items-center justify-between border-b border-tide/60 py-2.5 text-[13px] text-bone/85 transition-colors duration-150 hover:text-bone">
                     {g.name}
+                    {/* Mũi tên lướt vào khi rê chuột: báo dòng này bấm được mà không cần tô nền */}
+                    <span aria-hidden="true" className="-translate-x-1 text-wisp opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover/row:translate-x-0 group-hover/row:opacity-100">→</span>
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
-          <div style={v({ "--g": 1 })}>
-            <p className={`${dItem} mb-2 text-xs text-fog`} style={v({ "--i": 0 })}>Khám phá</p>
+          <div className="border-l border-tide pl-8" style={v({ "--g": 1 })}>
+            <p className={`${dItem} mb-1 text-[11px] font-medium uppercase tracking-[0.08em] text-fog`} style={v({ "--i": 0 })}>Khám phá</p>
             <ul>
               {more.map((m, i) => (
                 <li key={m.href} className={dItem} style={v({ "--i": i + 1 })}>
-                  <Link href={m.href} className="block py-1.5 text-xs/4 font-semibold text-bone transition-colors hover:text-wisp">{m.label}</Link>
+                  <Link href={m.href} className="block py-2 text-[13px] text-bone/85 transition-colors duration-150 hover:text-wisp">
+                    {m.label}
+                    <span className="block text-xs text-fog">{m.note}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
