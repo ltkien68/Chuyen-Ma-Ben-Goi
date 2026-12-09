@@ -13,6 +13,8 @@ const genres = [
   ["Hài hước", "hai-huoc"],
   ["Tình cảm", "tinh-cam"],
   ["Creepypasta", "creepypasta"],
+  ["Truyện ngắn", "truyen-ngan"],
+  ["Truyện dài", "truyen-dai"],
 ] as const;
 
 type SeedStory = {
