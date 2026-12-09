@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Avatar from "@/components/auth/Avatar";
-import { addComment, deleteComment, deletePost, getComments, react, type CommentView, type PostView } from "@/lib/community";
+import { addComment, deleteComment, deletePost, getComments, react, reactComment, type CommentView, type PostView } from "@/lib/community";
 import { MAX_COMMENT, type ReactionType } from "@/lib/reactions";
 import Reactions from "./Reactions";
 
@@ -20,6 +20,45 @@ const Time = ({ iso }: { iso: string }) => <time dateTime={iso} suppressHydratio
 
 // Cloudinary tự chọn định dạng; thêm w_900 để không tải ảnh to hơn khung hiển thị.
 const sized = (u: string) => u.replace("/f_auto,q_auto/", "/f_auto,q_auto,w_900/");
+
+function CommentRow({ c, me, admin, onRemove }: { c: CommentView; me: number | null; admin: boolean; onRemove: (id: number) => void }) {
+  const [counts, setCounts] = useState(c.counts);
+  const [mine, setMine] = useState<ReactionType | null>(c.mine);
+
+  async function pick(type: ReactionType) {
+    const next = mine === type ? null : type;
+    const prev = { counts, mine };
+    const n = { ...counts };
+    if (mine) n[mine] = Math.max(0, (n[mine] ?? 1) - 1);
+    if (next) n[next] = (n[next] ?? 0) + 1;
+    setCounts(n);
+    setMine(next);
+    const r = await reactComment(c.id, next).catch(() => ({ error: "x" }));
+    if ("error" in r) {
+      setCounts(prev.counts);
+      setMine(prev.mine);
+    } else setCounts(r.counts);
+  }
+
+  return (
+    <div className="flex gap-2.5">
+      <Avatar name={c.author} url={c.avatar} className="size-7 text-xs" />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 text-xs">
+          <span className="truncate text-sm font-medium">{c.author}</span>
+          <Time iso={c.createdAt} />
+          {(admin || c.authorId === me) && (
+            <button type="button" onClick={() => onRemove(c.id)} className="ml-auto text-fog hover:text-ember">Xóa</button>
+          )}
+        </p>
+        <p className="whitespace-pre-line break-words text-sm text-bone/85">{c.content}</p>
+        <div className="-ml-2.5 mt-0.5">
+          <Reactions counts={counts} mine={mine} loggedIn={me != null} onPick={pick} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function PostCard({ post, me, admin, onDeleted }: { post: PostView; me: number | null; admin: boolean; onDeleted: (id: number) => void }) {
   const [counts, setCounts] = useState(post.counts);
@@ -131,21 +170,7 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
               {comments === null ? (
                 <p className="text-xs text-fog">Đang tải…</p>
               ) : (
-                comments.map((c) => (
-                  <div key={c.id} className="flex gap-2.5">
-                    <Avatar name={c.author} url={c.avatar} className="size-7 text-xs" />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 text-xs">
-                        <span className="truncate text-sm font-medium">{c.author}</span>
-                        <Time iso={c.createdAt} />
-                        {(admin || c.authorId === me) && (
-                          <button type="button" onClick={() => removeComment(c.id)} className="ml-auto text-fog hover:text-ember">Xóa</button>
-                        )}
-                      </p>
-                      <p className="whitespace-pre-line break-words text-sm text-bone/85">{c.content}</p>
-                    </div>
-                  </div>
-                ))
+                comments.map((c) => <CommentRow key={c.id} c={c} me={me} admin={admin} onRemove={removeComment} />)
               )}
               {me == null ? (
                 <p className="text-xs text-fog"><Link href="/dang-nhap" className="text-wisp hover:underline">Đăng nhập</Link> để bình luận.</p>

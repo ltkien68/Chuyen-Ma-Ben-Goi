@@ -21,7 +21,16 @@ export type PostView = {
   approved: boolean; // false: chỉ chủ bài thấy, chờ quản trị duyệt
   byAdmin: boolean; // bài của quản trị: hiện logo và nhãn ADMIN
 };
-export type CommentView = { id: number; authorId: number; author: string; avatar: string | null; content: string; createdAt: string };
+export type CommentView = {
+  id: number;
+  authorId: number;
+  author: string;
+  avatar: string | null;
+  content: string;
+  createdAt: string;
+  counts: Partial<Record<ReactionType, number>>;
+  mine: ReactionType | null;
+};
 export type Feed = { posts: PostView[]; next: number | null; me: number | null; admin: boolean };
 
 const PAGE = 20;
@@ -171,13 +180,37 @@ export async function react(postId: number, type: ReactionType | null): Promise<
 /** 50 bình luận mới nhất của bài, cũ trước mới sau. */
 export async function getComments(postId: number): Promise<CommentView[]> {
   if (!Number.isInteger(postId)) return [];
+  const me = await currentUser();
   const rows = await prisma.comment.findMany({
     where: { postId },
     orderBy: { id: "desc" },
     take: 50, // shortcut: chưa phân trang bình luận, thêm "Xem thêm" khi một bài có nhiều bình luận
     select: { id: true, authorId: true, content: true, createdAt: true, author: { select: { name: true, avatarUrl: true } } },
   });
-  return rows.reverse().map((c) => ({ id: c.id, authorId: c.authorId, author: c.author.name, avatar: c.author.avatarUrl, content: c.content, createdAt: c.createdAt.toISOString() }));
+  const ids = rows.map((c) => c.id);
+  const [grouped, mine] = await Promise.all([
+    ids.length ? prisma.commentReaction.groupBy({ by: ["commentId", "type"], where: { commentId: { in: ids } }, _count: true }) : [],
+    me && ids.length ? prisma.commentReaction.findMany({ where: { userId: me.id, commentId: { in: ids } }, select: { commentId: true, type: true } }) : [],
+  ]);
+  const counts = new Map<number, Partial<Record<ReactionType, number>>>();
+  for (const g of grouped) counts.set(g.commentId, { ...counts.get(g.commentId), [g.type]: g._count });
+  const myType = new Map(mine.map((m) => [m.commentId, m.type]));
+  return rows.reverse().map((c) => ({
+    id: c.id, authorId: c.authorId, author: c.author.name, avatar: c.author.avatarUrl, content: c.content, createdAt: c.createdAt.toISOString(),
+    counts: counts.get(c.id) ?? {}, mine: myType.get(c.id) ?? null,
+  }));
+}
+
+/** Thả cảm xúc cho bình luận; type = null để bỏ. Trả về số đếm mới. */
+export async function reactComment(commentId: number, type: ReactionType | null): Promise<{ counts: Partial<Record<ReactionType, number>> } | { error: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để thả cảm xúc." };
+  if (!Number.isInteger(commentId) || (type !== null && !isReaction(type))) return { error: "Yêu cầu không hợp lệ." };
+  if (!(await prisma.comment.findFirst({ where: { id: commentId, post: { approved: true } }, select: { id: true } }))) return { error: "Bình luận không còn." };
+  if (type === null) await prisma.commentReaction.deleteMany({ where: { userId: me.id, commentId } });
+  else await prisma.commentReaction.upsert({ where: { userId_commentId: { userId: me.id, commentId } }, create: { userId: me.id, commentId, type }, update: { type } });
+  const rows = await prisma.commentReaction.groupBy({ by: ["type"], where: { commentId }, _count: true });
+  return { counts: Object.fromEntries(rows.map((r) => [r.type, r._count])) };
 }
 
 export async function addComment(postId: number, content: string): Promise<{ comment: CommentView } | { error: string }> {
@@ -195,7 +228,7 @@ export async function addComment(postId: number, content: string): Promise<{ com
 
   const c = await prisma.comment.create({ data: { postId, authorId: me.id, content: text } });
   const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
-  return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, createdAt: c.createdAt.toISOString() } };
+  return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, createdAt: c.createdAt.toISOString(), counts: {}, mine: null } };
 }
 
 export async function deleteComment(id: number): Promise<{ ok: true } | { error: string }> {
