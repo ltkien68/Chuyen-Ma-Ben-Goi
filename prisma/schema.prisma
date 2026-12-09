@@ -184,12 +184,13 @@ enum Reaction {
 
 model Post {
   id        Int            @id @default(autoincrement())
-  authorId  Int
+  authorId  Int? // trống khi quản trị đăng (byAdmin)
+  byAdmin   Boolean        @default(false)
   content   String         @db.VarChar(500)
   images    String[]
   approved  Boolean        @default(false) // quản trị duyệt rồi mới hiện công khai; chủ bài luôn thấy bài của mình
   createdAt DateTime       @default(now())
-  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author    User?          @relation(fields: [authorId], references: [id], onDelete: Cascade)
   reactions PostReaction[]
   comments  Comment[]
 

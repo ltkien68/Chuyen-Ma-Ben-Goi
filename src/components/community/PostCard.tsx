@@ -86,10 +86,19 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
   return (
     <article className="py-5">
       <div className="flex gap-3">
-        <Avatar name={post.author} url={post.avatar} className="size-9 text-sm" />
+        {post.byAdmin ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src="/logo.png" alt="" width={36} height={36} className="size-9 shrink-0 rounded-full" />
+        ) : (
+          <Avatar name={post.author} url={post.avatar} className="size-9 text-sm" />
+        )}
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm">
-            <span className="truncate font-medium">{post.author}</span>
+            {post.byAdmin ? (
+              <span className="rounded bg-lantern px-1.5 py-0.5 text-xs font-bold tracking-wide text-white">ADMIN</span>
+            ) : (
+              <span className="truncate font-medium">{post.author}</span>
+            )}
             <Time iso={post.createdAt} />
             {(admin || post.authorId === me) && (
               <button type="button" onClick={removePost} className="ml-auto text-xs text-fog hover:text-ember">Xóa</button>

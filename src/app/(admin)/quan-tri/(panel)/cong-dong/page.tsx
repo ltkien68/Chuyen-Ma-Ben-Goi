@@ -38,7 +38,7 @@ export default async function AdminCommunityPage() {
             {pending.map((p) => (
               <li key={p.id} className="space-y-3 py-4 text-sm">
                 <p className="flex items-center gap-2">
-                  <span className="font-medium">{p.author.name}</span>
+                  <span className="font-medium">{p.author?.name ?? "ADMIN"}</span>
                   <span className="text-xs text-fog">{p.createdAt.toLocaleString("vi-VN")}</span>
                 </p>
                 {p.content && <p className="whitespace-pre-line break-words text-bone/90">{p.content}</p>}

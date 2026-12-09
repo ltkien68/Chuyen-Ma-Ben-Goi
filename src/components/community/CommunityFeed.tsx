@@ -23,7 +23,7 @@ export default function CommunityFeed({ initial }: { initial: Feed }) {
 
   return (
     <div>
-      {initial.me != null ? (
+      {initial.me != null || initial.admin ? (
         <Composer onPosted={(p) => setPosts((list) => [p, ...list])} />
       ) : (
         <p className="rounded-xl border border-tide bg-abyss p-4 text-sm text-fog">
