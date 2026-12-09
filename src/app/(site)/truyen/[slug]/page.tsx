@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/auth/Avatar";
+import ContinueButton from "@/components/story/ContinueButton";
 import MyReview from "@/components/review/MyReview";
 import Stars from "@/components/review/Stars";
 import StoryCover from "@/components/story/StoryCover";
@@ -64,12 +65,15 @@ export default async function StoryPage({ params }: Props) {
           </ul>
 
           {first && (
-            <Link
-              href={`/truyen/${story.slug}/chuong-${first.number}`}
-              className="press mt-6 inline-block rounded-md bg-lantern px-6 py-3 font-semibold text-white hover:bg-blue-500"
-            >
-              Đọc từ đầu
-            </Link>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href={`/truyen/${story.slug}/chuong-${first.number}`}
+                className="press inline-block rounded-md bg-lantern px-6 py-3 font-semibold text-white hover:bg-blue-500"
+              >
+                Đọc từ đầu
+              </Link>
+              <ContinueButton storyId={story.id} />
+            </div>
           )}
 
           <h2 className="mt-10 text-lg font-semibold">Tóm tắt</h2>
