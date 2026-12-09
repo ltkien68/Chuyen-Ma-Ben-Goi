@@ -38,7 +38,7 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
       <div
         ref={track}
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-xl border border-tide"
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
       >
         {slides.map((s) => (
           <Link
@@ -51,18 +51,21 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
               {s.bannerUrl && <source media="(min-width: 640px)" srcSet={s.bannerUrl} />}
               <StoryCover id={s.id} title={s.title} coverUrl={s.coverUrl ?? s.bannerUrl} large bare />
             </picture>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent p-5 pt-20 md:p-10">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent pb-6 pt-20 md:pb-12">
+              {/* Banner tràn viền, chữ vẫn thẳng hàng với nội dung trang */}
+              <div className="site-container">
               <h2 className="mb-3 max-w-3xl motion-safe:animate-emerge font-display text-5xl leading-[0.95] [text-wrap:balance] md:text-7xl">{s.title}</h2>
               <p className="line-clamp-2 max-w-xl motion-safe:animate-fade-late text-sm leading-relaxed text-bone/80 md:text-base">{s.summary}</p>
               <span className="mt-4 inline-block rounded-md bg-lantern motion-safe:animate-fade-late px-5 py-2.5 text-sm font-semibold text-white">
                 Đọc truyện
               </span>
+              </div>
             </div>
           </Link>
         ))}
       </div>
       {slides.length > 1 && (
-        <div className="absolute right-5 top-5 flex items-center gap-2 md:right-8 md:top-8">
+        <div className="site-container absolute inset-x-0 top-5 flex items-center justify-end gap-2 md:top-8">
           {slides.map((s, i) => (
             <button
               key={s.id}
