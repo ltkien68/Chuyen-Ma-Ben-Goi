@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
@@ -19,6 +20,15 @@ const toId = (v: unknown) => {
 };
 // Trang công khai được cache 5 phút; xóa cache toàn site để thay đổi hiện ngay.
 const refreshSite = () => revalidatePath("/", "layout");
+
+/* ---------- Chấm đỏ báo mục mới ---------- */
+
+/** Bấm vào mục có chấm đỏ: ghi giờ đã xem, chỉ mục mới hơn mốc này mới đếm lại. */
+export async function markSeen(kind: "reviews" | "posts") {
+  await requireAdmin();
+  if (kind !== "reviews" && kind !== "posts") return;
+  (await cookies()).set(`qt_seen_${kind}`, String(Date.now()), { httpOnly: true, sameSite: "lax", path: "/quan-tri", maxAge: 365 * 24 * 3600 });
+}
 
 /* ---------- Đăng nhập ---------- */
 
