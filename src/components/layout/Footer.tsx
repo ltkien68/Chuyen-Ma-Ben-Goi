@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Logo from "./Logo";
 
 // Điền link mạng xã hội vào đây; để trống thì icon hiện mờ và chưa bấm được.
 const SOCIALS = [
@@ -35,7 +34,11 @@ export default function Footer() {
   return (
     <footer className="mt-20 border-t border-tide bg-abyss">
       <div className="site-container flex flex-col items-center gap-6 py-12 text-center">
-        <Logo />
+        <Link href="/" className="flex flex-col items-center gap-3 font-display text-2xl leading-none text-bone">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" width={72} height={72} className="size-[72px] rounded-full" />
+          <span>Chuyện Ma Bên Gối</span>
+        </Link>
         <p className="max-w-md text-sm leading-relaxed text-fog">
           Mỗi đêm một câu chuyện để kể bên gối. Đọc chậm, tắt đèn, và đừng
           ngoảnh lại.
