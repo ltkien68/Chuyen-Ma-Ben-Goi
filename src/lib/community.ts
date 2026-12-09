@@ -31,7 +31,7 @@ export type CommentView = {
   counts: Partial<Record<ReactionType, number>>;
   mine: ReactionType | null;
 };
-export type Feed = { posts: PostView[]; next: number | null; me: number | null; admin: boolean };
+export type Feed = { posts: PostView[]; next: number | null; me: number | null };
 
 const PAGE = 20;
 const MAX_IMAGE_BYTES = 500_000; // ảnh đã thu nhỏ ở trình duyệt; Server Action mặc định chỉ nhận body 1 MB
@@ -68,7 +68,7 @@ async function countsFor(postIds: number[]) {
 
 /** Một trang bài mới nhất (id nhỏ hơn cursor). Bình luận chỉ đếm số, nội dung tải khi mở. */
 export async function loadFeed(cursor: number | null): Promise<Feed> {
-  const [me, admin] = await Promise.all([currentUser(), isAdmin()]);
+  const me = await currentUser(); // phiên quản trị không có tác dụng ở trang công khai
   const rows = await prisma.post.findMany({
     where: {
       ...(cursor && Number.isInteger(cursor) ? { id: { lt: cursor } } : {}),
@@ -112,7 +112,6 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
     })),
     next: rows.length > PAGE ? page[page.length - 1].id : null,
     me: me?.id ?? null,
-    admin,
   };
 }
 
@@ -172,15 +171,6 @@ export async function createAdminPost(content: string, images: string[]): Promis
   if (imgs.length > MAX_IMAGES || !imgs.every(isOurImage)) return { error: `Tối đa ${MAX_IMAGES} ảnh.` };
   const p = await prisma.post.create({ data: { byAdmin: true, approved: true, content: text, images: imgs } });
   return { post: { id: p.id, authorId: 0, author: "ADMIN", avatar: null, byAdmin: true, content: text, images: imgs, createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: true } };
-}
-
-/** Chủ bài hoặc quản trị xóa bài (kèm bình luận và cảm xúc). */
-export async function deletePost(id: number): Promise<{ ok: true } | { error: string }> {
-  const me = await currentUser();
-  const admin = await isAdmin();
-  if (!Number.isInteger(id) || (!me && !admin)) return { error: "Không xóa được." };
-  const r = await prisma.post.deleteMany({ where: { id, ...(admin ? {} : { authorId: me!.id }) } });
-  return r.count ? { ok: true } : { error: "Không xóa được." };
 }
 
 /** Thả cảm xúc; type = null để bỏ. Trả về số đếm mới của bài. */
@@ -248,10 +238,10 @@ export async function addComment(postId: number, content: string): Promise<{ com
   return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, createdAt: c.createdAt.toISOString(), counts: {}, mine: null } };
 }
 
+/** Chỉ chủ bình luận tự xóa được. Quản trị xóa trong trang quản trị (removeComment). */
 export async function deleteComment(id: number): Promise<{ ok: true } | { error: string }> {
   const me = await currentUser();
-  const admin = await isAdmin();
-  if (!Number.isInteger(id) || (!me && !admin)) return { error: "Không xóa được." };
-  const r = await prisma.comment.deleteMany({ where: { id, ...(admin ? {} : { authorId: me!.id }) } });
+  if (!Number.isInteger(id) || !me) return { error: "Không xóa được." };
+  const r = await prisma.comment.deleteMany({ where: { id, authorId: me.id } });
   return r.count ? { ok: true } : { error: "Không xóa được." };
 }

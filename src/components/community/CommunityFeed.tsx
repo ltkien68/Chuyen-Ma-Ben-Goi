@@ -35,7 +35,7 @@ export default function CommunityFeed({ initial }: { initial: Feed }) {
       ) : (
         <div className="mt-2 divide-y divide-tide">
           {posts.map((p) => (
-            <PostCard key={p.id} post={p} me={initial.me} admin={initial.admin} onDeleted={(id) => setPosts((l) => l.filter((x) => x.id !== id))} />
+            <PostCard key={p.id} post={p} me={initial.me} />
           ))}
         </div>
       )}

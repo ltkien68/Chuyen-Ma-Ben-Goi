@@ -10,12 +10,18 @@ const sized = (u: string) => u.replace("/f_auto,q_auto/", "/f_auto,q_auto,w_400/
 
 export default async function AdminCommunityPage() {
   await requireAdmin();
-  const [pending, comments] = await Promise.all([
+  const [pending, published, comments] = await Promise.all([
     prisma.post.findMany({
       where: { approved: false },
       orderBy: { id: "asc" }, // bài cũ chờ lâu nhất lên đầu
       take: 50,
       select: { id: true, content: true, images: true, createdAt: true, author: { select: { name: true } } },
+    }),
+    prisma.post.findMany({
+      where: { approved: true },
+      orderBy: { id: "desc" },
+      take: 50,
+      select: { id: true, content: true, images: true, byAdmin: true, createdAt: true, author: { select: { name: true } } },
     }),
     prisma.comment.findMany({
       orderBy: { id: "desc" },
@@ -71,6 +77,30 @@ export default async function AdminCommunityPage() {
           </ul>
         )}
         <p className={hint}>Từ chối là xóa hẳn bài. Ảnh đính kèm vẫn còn trên Cloudinary.</p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold">Bài đã đăng</h2>
+        {published.length === 0 ? (
+          <p className="text-sm text-fog">Chưa có bài nào.</p>
+        ) : (
+          <ul className="divide-y divide-tide border-y border-tide">
+            {published.map((p) => (
+              <li key={p.id} className="flex items-start gap-3 py-3 text-sm">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2">
+                    <span className="font-medium">{p.byAdmin ? "ADMIN" : p.author?.name}</span>
+                    <span className="text-xs text-fog">{p.createdAt.toLocaleString("vi-VN")}</span>
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-bone/90">{p.content || `(${p.images.length} ảnh)`}</p>
+                </div>
+                <DeleteButton action={rejectPost.bind(null, p.id)} confirmText="Xóa bài này? Bình luận và cảm xúc của bài cũng mất." className="shrink-0 text-xs">
+                  Xóa
+                </DeleteButton>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3">

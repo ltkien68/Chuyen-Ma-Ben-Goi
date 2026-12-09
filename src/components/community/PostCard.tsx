@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Avatar from "@/components/auth/Avatar";
-import { addComment, deleteComment, deletePost, getComments, react, reactComment, type CommentView, type PostView } from "@/lib/community";
+import { addComment, deleteComment, getComments, react, reactComment, type CommentView, type PostView } from "@/lib/community";
 import { MAX_COMMENT, type ReactionType } from "@/lib/reactions";
 import Reactions from "./Reactions";
 
@@ -21,7 +21,7 @@ const Time = ({ iso }: { iso: string }) => <time dateTime={iso} suppressHydratio
 // Cloudinary tự chọn định dạng; thêm w_900 để không tải ảnh to hơn khung hiển thị.
 const sized = (u: string) => u.replace("/f_auto,q_auto/", "/f_auto,q_auto,w_900/");
 
-function CommentRow({ c, me, admin, onRemove }: { c: CommentView; me: number | null; admin: boolean; onRemove: (id: number) => void }) {
+function CommentRow({ c, me, onRemove }: { c: CommentView; me: number | null; onRemove: (id: number) => void }) {
   const [counts, setCounts] = useState(c.counts);
   const [mine, setMine] = useState<ReactionType | null>(c.mine);
 
@@ -47,7 +47,7 @@ function CommentRow({ c, me, admin, onRemove }: { c: CommentView; me: number | n
         <p className="flex items-center gap-2 text-xs">
           <span className="truncate text-sm font-medium">{c.author}</span>
           <Time iso={c.createdAt} />
-          {(admin || c.authorId === me) && (
+          {c.authorId === me && (
             <button type="button" onClick={() => onRemove(c.id)} className="ml-auto text-fog hover:text-ember">Xóa</button>
           )}
         </p>
@@ -60,7 +60,7 @@ function CommentRow({ c, me, admin, onRemove }: { c: CommentView; me: number | n
   );
 }
 
-export default function PostCard({ post, me, admin, onDeleted }: { post: PostView; me: number | null; admin: boolean; onDeleted: (id: number) => void }) {
+export default function PostCard({ post, me }: { post: PostView; me: number | null }) {
   const [counts, setCounts] = useState(post.counts);
   const [mine, setMine] = useState<ReactionType | null>(post.mine);
   const [total, setTotal] = useState(post.comments);
@@ -116,12 +116,6 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
     }
   }
 
-  async function removePost() {
-    if (!confirm("Xóa bài này? Bình luận và cảm xúc của bài cũng mất.")) return;
-    const r = await deletePost(post.id).catch(() => ({ error: "x" }));
-    if ("ok" in r) onDeleted(post.id);
-  }
-
   return (
     <article className="py-5">
       <div className="flex gap-3">
@@ -139,9 +133,6 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
               <span className="truncate font-medium">{post.author}</span>
             )}
             <Time iso={post.createdAt} />
-            {(admin || post.authorId === me) && (
-              <button type="button" onClick={removePost} className="ml-auto text-xs text-fog hover:text-ember">Xóa</button>
-            )}
           </p>
           {post.content && <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-bone/90">{post.content}</p>}
           {post.images.length > 0 && (
@@ -170,7 +161,7 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
               {comments === null ? (
                 <p className="text-xs text-fog">Đang tải…</p>
               ) : (
-                comments.map((c) => <CommentRow key={c.id} c={c} me={me} admin={admin} onRemove={removeComment} />)
+                comments.map((c) => <CommentRow key={c.id} c={c} me={me} onRemove={removeComment} />)
               )}
               {me == null ? (
                 <p className="text-xs text-fog"><Link href="/dang-nhap" className="text-wisp hover:underline">Đăng nhập</Link> để bình luận.</p>
