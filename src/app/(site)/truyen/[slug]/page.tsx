@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import Avatar from "@/components/auth/Avatar";
 import ContinueButton from "@/components/story/ContinueButton";
 import MyReview from "@/components/review/MyReview";
+import AdminReply from "@/components/review/AdminReply";
 import Stars from "@/components/review/Stars";
+import { VoteButtons, VotesProvider } from "@/components/review/Votes";
 import StoryCover from "@/components/story/StoryCover";
 import StoryGrid from "@/components/story/StoryGrid";
 import { getRelated, getReviews, getStory } from "@/lib/queries";
@@ -100,6 +102,7 @@ export default async function StoryPage({ params }: Props) {
               <MyReview storyId={story.id} />
             </div>
             {reviews.length > 0 && (
+              <VotesProvider storyId={story.id}>
               <ul className="mt-4 divide-y divide-tide">
                 {reviews.map((r) => (
                   <li key={r.userId} className="flex gap-3 py-4">
@@ -111,10 +114,13 @@ export default async function StoryPage({ params }: Props) {
                         <span className="text-xs text-fog">{r.updatedAt.toLocaleDateString("vi-VN")}</span>
                       </p>
                       {r.content && <p className="mt-1 whitespace-pre-line break-words text-sm text-bone/85">{r.content}</p>}
+                      <VoteButtons authorId={r.userId} initialLikes={r._count.votes} />
+                      {r.reply && <AdminReply reply={r.reply} at={r.repliedAt} />}
                     </div>
                   </li>
                 ))}
               </ul>
+              </VotesProvider>
             )}
           </section>
         </div>

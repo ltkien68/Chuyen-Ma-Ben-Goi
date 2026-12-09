@@ -8,44 +8,44 @@ datasource db {
 }
 
 model Genre {
-  id      Int     @id @default(autoincrement())
-  name    String  @unique
-  slug    String  @unique
-  stories Story[]
-  taggedBy User[]  // người đang hiện tag của thể loại này
+  id       Int     @id @default(autoincrement())
+  name     String  @unique
+  slug     String  @unique
+  stories  Story[]
+  taggedBy User[] // người đang hiện tag của thể loại này
 }
 
 model Story {
-  id         Int       @id @default(autoincrement())
-  slug       String    @unique
-  title      String
-  summary    String
-  author     String    @default("Chuyện Ma Bên Gối")
-  coverUrl   String?
-  bannerUrl  String?   // ảnh ngang 16:7 cho banner trang chủ trên màn rộng
-  featured   Boolean   @default(false) // hiện ở banner trang chủ
-  views      Int       @default(0)
-  ratingSum   Int      @default(0) // tổng số nửa sao của các đánh giá không bị từ chối, xem src/lib/reviews.ts
-  ratingCount Int      @default(0)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  genres     Genre[]
-  chapters   Chapter[]
-  readers    ReadingProgress[]
-  reviews    Review[]
+  id          Int               @id @default(autoincrement())
+  slug        String            @unique
+  title       String
+  summary     String
+  author      String            @default("Chuyện Ma Bên Gối")
+  coverUrl    String?
+  bannerUrl   String? // ảnh ngang 16:7 cho banner trang chủ trên màn rộng
+  featured    Boolean           @default(false) // hiện ở banner trang chủ
+  views       Int               @default(0)
+  ratingSum   Int               @default(0) // tổng số nửa sao của các đánh giá không bị từ chối, xem src/lib/reviews.ts
+  ratingCount Int               @default(0)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  genres      Genre[]
+  chapters    Chapter[]
+  readers     ReadingProgress[]
+  reviews     Review[]
 
   @@index([createdAt])
   @@index([views])
 }
 
 model Chapter {
-  id        Int      @id @default(autoincrement())
+  id        Int           @id @default(autoincrement())
   storyId   Int
   number    Int
   title     String
-  content   String   // đoạn văn cách nhau bằng dòng trống
-  createdAt DateTime @default(now())
-  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  content   String // đoạn văn cách nhau bằng dòng trống
+  createdAt DateTime      @default(now())
+  story     Story         @relation(fields: [storyId], references: [id], onDelete: Cascade)
   reads     ChapterRead[]
 
   @@unique([storyId, number])
@@ -53,19 +53,20 @@ model Chapter {
 
 // Tài khoản người đọc (khác với đăng nhập quản trị bằng ADMIN_PASSWORD).
 model User {
-  id            Int            @id @default(autoincrement())
-  email         String         @unique
+  id            Int               @id @default(autoincrement())
+  email         String            @unique
   name          String
-  passwordHash  String         // scrypt, xem src/lib/auth/password.ts
-  avatarUrl     String?        // Cloudinary; trống thì hiện chữ cái đầu của tên
-  tagGenreId    Int?           // tag đang hiện (theo thể loại), null = ẩn. Xem src/lib/tags.ts
-  createdAt     DateTime       @default(now())
+  passwordHash  String // scrypt, xem src/lib/auth/password.ts
+  avatarUrl     String? // Cloudinary; trống thì hiện chữ cái đầu của tên
+  tagGenreId    Int? // tag đang hiện (theo thể loại), null = ẩn. Xem src/lib/tags.ts
+  createdAt     DateTime          @default(now())
   refreshTokens RefreshToken[]
   reading       ReadingProgress[]
   chaptersRead  ChapterRead[]
   readDays      ReadDay[]
   reviews       Review[]
-  tagGenre      Genre?         @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
+  reviewVotes   ReviewVote[]
+  tagGenre      Genre?            @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
 }
 
 // Chỉ lưu hash của refresh token. Mỗi lần làm mới thì token cũ bị thu hồi, token mới cùng `family`.
@@ -73,7 +74,7 @@ model RefreshToken {
   id        Int       @id @default(autoincrement())
   userId    Int
   tokenHash String    @unique
-  family    String    // mọi token sinh ra từ một lần đăng nhập
+  family    String // mọi token sinh ra từ một lần đăng nhập
   expiresAt DateTime
   revokedAt DateTime?
   createdAt DateTime  @default(now())
@@ -87,7 +88,7 @@ model RefreshToken {
 model ReadingProgress {
   userId    Int
   storyId   Int
-  chapter   Int      // số thứ tự chương (Chapter.number)
+  chapter   Int // số thứ tự chương (Chapter.number)
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
@@ -135,14 +136,30 @@ model Review {
   storyId   Int
   stars     Int
   content   String?
-  rejected  Boolean  @default(false) // có từ cấm (BannedWord): ẩn đi, không tính điểm, người viết được mời đánh giá lại
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  rejected  Boolean      @default(false) // có từ cấm (BannedWord): ẩn đi, không tính điểm, người viết được mời đánh giá lại
+  reply     String? // phản hồi của quản trị (hiện là ADMIN)
+  repliedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  story     Story        @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  votes     ReviewVote[]
 
   @@id([userId, storyId])
   @@index([storyId, rejected, updatedAt])
+}
+
+// Like/dislike của người đọc cho đánh giá của người khác. Chỉ số like được hiện, dislike thì không.
+model ReviewVote {
+  voterId  Int
+  authorId Int // người viết đánh giá
+  storyId  Int
+  liked    Boolean
+  review   Review  @relation(fields: [authorId, storyId], references: [userId, storyId], onDelete: Cascade)
+  voter    User    @relation(fields: [voterId], references: [id], onDelete: Cascade)
+
+  @@id([voterId, authorId, storyId])
+  @@index([authorId, storyId])
 }
 
 // Từ nhạy cảm do quản trị thêm: cảm nghĩ chứa từ này bị từ chối. Lưu dạng đã chuẩn hóa (chữ thường, NFC).

@@ -51,3 +51,39 @@ export async function saveReview(storyId: number, stars: number, content: string
   revalidatePath("/", "layout"); // điểm trung bình hiện trên thẻ truyện ở mọi trang
   return { ok: "Đã lưu đánh giá. Cảm ơn bạn!" };
 }
+
+export type Votes = {
+  me: number | null; // id người đang đăng nhập, để ẩn nút trên đánh giá của chính mình
+  likes: Record<number, number>; // authorId -> số like
+  mine: Record<number, boolean>; // authorId -> mình đã like (true) hay dislike (false)
+};
+
+/** Like và phiếu của mình cho mọi đánh giá của truyện. Trang truyện được cache nên số like lấy tươi ở trình duyệt. */
+export async function getVotes(storyId: number): Promise<Votes> {
+  const me = await currentUser();
+  if (!Number.isInteger(storyId)) return { me: me?.id ?? null, likes: {}, mine: {} };
+  const [counts, mine] = await Promise.all([
+    prisma.reviewVote.groupBy({ by: ["authorId"], where: { storyId, liked: true }, _count: true }),
+    me ? prisma.reviewVote.findMany({ where: { storyId, voterId: me.id }, select: { authorId: true, liked: true } }) : [],
+  ]);
+  return {
+    me: me?.id ?? null,
+    likes: Object.fromEntries(counts.map((c) => [c.authorId, c._count])),
+    mine: Object.fromEntries(mine.map((v) => [v.authorId, v.liked])),
+  };
+}
+
+/** Like / dislike một đánh giá. liked = null để bỏ phiếu. Không tự chấm đánh giá của mình. Trả về số like mới. */
+export async function voteReview(storyId: number, authorId: number, liked: boolean | null): Promise<{ likes: number } | { error: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để bình chọn." };
+  if (!Number.isInteger(storyId) || !Number.isInteger(authorId) || (liked !== null && typeof liked !== "boolean")) return { error: "Yêu cầu không hợp lệ." };
+  if (authorId === me.id) return { error: "Bạn không thể bình chọn đánh giá của chính mình." };
+  const review = await prisma.review.findUnique({ where: { userId_storyId: { userId: authorId, storyId } }, select: { rejected: true } });
+  if (!review || review.rejected) return { error: "Đánh giá không còn." };
+
+  const key = { voterId_authorId_storyId: { voterId: me.id, authorId, storyId } };
+  if (liked === null) await prisma.reviewVote.deleteMany({ where: { voterId: me.id, authorId, storyId } });
+  else await prisma.reviewVote.upsert({ where: key, create: { voterId: me.id, authorId, storyId, liked }, update: { liked } });
+  return { likes: await prisma.reviewVote.count({ where: { authorId, storyId, liked: true } }) };
+}

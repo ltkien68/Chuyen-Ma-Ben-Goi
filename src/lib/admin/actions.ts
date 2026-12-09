@@ -185,3 +185,26 @@ export async function removeBannedWord(id: number) {
   if (wid) await prisma.bannedWord.deleteMany({ where: { id: wid } });
   revalidatePath("/quan-tri/danh-gia");
 }
+
+/* ---------- Phản hồi đánh giá ---------- */
+
+export type ReplyState = { error?: string; ok?: string };
+
+/** Quản trị phản hồi một đánh giá (hiện dưới tên ADMIN). Để trống thì xóa phản hồi. */
+export async function replyReview(storyId: number, authorId: number, _: ReplyState, fd: FormData): Promise<ReplyState> {
+  await requireAdmin();
+  const sid = toId(storyId);
+  const uid = toId(authorId);
+  const reply = text(fd, "reply").normalize("NFC");
+  if (!sid || !uid) return { error: "Đánh giá không tồn tại." };
+  if (reply.length > 1000) return { error: "Phản hồi tối đa 1000 ký tự." };
+  const r = await prisma.review.updateMany({
+    where: { userId: uid, storyId: sid },
+    data: { reply: reply || null, repliedAt: reply ? new Date() : null },
+  });
+  if (!r.count) return { error: "Đánh giá không tồn tại." };
+  const story = await prisma.story.findUnique({ where: { id: sid }, select: { slug: true } });
+  if (story) revalidatePath(`/truyen/${story.slug}`);
+  revalidatePath("/quan-tri/danh-gia");
+  return { ok: reply ? "Đã gửi phản hồi." : "Đã xóa phản hồi." };
+}

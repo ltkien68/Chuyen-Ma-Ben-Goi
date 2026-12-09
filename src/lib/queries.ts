@@ -120,6 +120,6 @@ export function getReviews(storyId: number) {
     where: { storyId, rejected: false },
     orderBy: { updatedAt: "desc" },
     take: 20, // shortcut: chưa phân trang, thêm "Xem thêm" khi một truyện có nhiều đánh giá
-    select: { userId: true, stars: true, content: true, updatedAt: true, user: { select: { name: true, avatarUrl: true } } },
+    select: { userId: true, stars: true, content: true, reply: true, repliedAt: true, updatedAt: true, _count: { select: { votes: { where: { liked: true } } } }, user: { select: { name: true, avatarUrl: true } } },
   });
 }
