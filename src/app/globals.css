@@ -41,6 +41,8 @@
 html {
   color-scheme: dark;
   -webkit-tap-highlight-color: transparent;
+  /* Tới đỉnh hoặc đáy trang thì không kéo giãn/nảy thêm nữa (không làm header, footer bị kéo lệch) */
+  overscroll-behavior-y: none;
 }
 
 body {
