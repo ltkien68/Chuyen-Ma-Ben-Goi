@@ -13,4 +13,7 @@ const TAG_NAMES: Record<string, string> = {
   "hai-huoc": "Ma cười",
 };
 
+/** Tên các tag đã đặt, theo thứ tự cố định: TagBadge dựa vào đó để mỗi tag một màu riêng. */
+export const NAMED_TAGS = Object.values(TAG_NAMES);
+
 export const tagName = (g: { slug: string; name: string }) => TAG_NAMES[g.slug] ?? `Mê ${g.name}`;
