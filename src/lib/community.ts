@@ -1,0 +1,193 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { currentUser } from "@/lib/auth/session";
+import { isAdmin } from "@/lib/admin/auth";
+import { parseCloudinaryUrl, uploadToCloudinary } from "@/lib/admin/cloudinary";
+import { findBanned } from "@/lib/banned";
+import { isReaction, MAX_COMMENT, MAX_IMAGES, MAX_POST, type ReactionType } from "@/lib/reactions";
+
+export type PostView = {
+  id: number;
+  authorId: number;
+  author: string;
+  avatar: string | null;
+  content: string;
+  images: string[];
+  createdAt: string;
+  comments: number;
+  counts: Partial<Record<ReactionType, number>>;
+  mine: ReactionType | null;
+};
+export type CommentView = { id: number; authorId: number; author: string; avatar: string | null; content: string; createdAt: string };
+export type Feed = { posts: PostView[]; next: number | null; me: number | null; admin: boolean };
+
+const PAGE = 20;
+const MAX_IMAGE_BYTES = 500_000; // ảnh đã thu nhỏ ở trình duyệt; Server Action mặc định chỉ nhận body 1 MB
+const POSTS_PER_DAY = 20;
+const COMMENTS_PER_DAY = 100;
+const FOLDER = "chuyen-ma-ben-goi/cong-dong";
+const DAY = 86_400_000;
+
+async function bannedHit(text: string) {
+  if (!text) return null;
+  const words = (await prisma.bannedWord.findMany({ select: { word: true } })).map((w) => w.word);
+  return findBanned(text, words);
+}
+
+/** Chỉ nhận ảnh do chính app này tải lên (đúng cloud và thư mục), không nhận URL tùy ý. */
+function isOurImage(url: unknown) {
+  if (typeof url !== "string" || url.length > 300) return false;
+  try {
+    const { cloud } = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
+    return url.startsWith(`https://res.cloudinary.com/${cloud}/image/upload/`) && url.includes(`/${FOLDER}/`);
+  } catch {
+    return false;
+  }
+}
+
+async function countsFor(postIds: number[]) {
+  const rows = postIds.length
+    ? await prisma.postReaction.groupBy({ by: ["postId", "type"], where: { postId: { in: postIds } }, _count: true })
+    : [];
+  const map = new Map<number, Partial<Record<ReactionType, number>>>();
+  for (const r of rows) map.set(r.postId, { ...map.get(r.postId), [r.type]: r._count });
+  return map;
+}
+
+/** Một trang bài mới nhất (id nhỏ hơn cursor). Bình luận chỉ đếm số, nội dung tải khi mở. */
+export async function loadFeed(cursor: number | null): Promise<Feed> {
+  const [me, admin] = await Promise.all([currentUser(), isAdmin()]);
+  const rows = await prisma.post.findMany({
+    where: cursor && Number.isInteger(cursor) ? { id: { lt: cursor } } : undefined,
+    orderBy: { id: "desc" },
+    take: PAGE + 1,
+    select: {
+      id: true,
+      authorId: true,
+      content: true,
+      images: true,
+      createdAt: true,
+      author: { select: { name: true, avatarUrl: true } },
+      _count: { select: { comments: true } },
+    },
+  });
+  const page = rows.slice(0, PAGE);
+  const ids = page.map((p) => p.id);
+  const [counts, mine] = await Promise.all([
+    countsFor(ids),
+    me && ids.length ? prisma.postReaction.findMany({ where: { userId: me.id, postId: { in: ids } }, select: { postId: true, type: true } }) : [],
+  ]);
+  const myType = new Map(mine.map((m) => [m.postId, m.type]));
+  return {
+    posts: page.map((p) => ({
+      id: p.id,
+      authorId: p.authorId,
+      author: p.author.name,
+      avatar: p.author.avatarUrl,
+      content: p.content,
+      images: p.images,
+      createdAt: p.createdAt.toISOString(),
+      comments: p._count.comments,
+      counts: counts.get(p.id) ?? {},
+      mine: myType.get(p.id) ?? null,
+    })),
+    next: rows.length > PAGE ? page[page.length - 1].id : null,
+    me: me?.id ?? null,
+    admin,
+  };
+}
+
+/** Tải một ảnh (đã thu nhỏ) cho bài sắp đăng. */
+export async function uploadPostImage(fd: FormData): Promise<{ url?: string; error?: string }> {
+  if (!(await currentUser())) return { error: "Hãy đăng nhập để đăng ảnh." };
+  const file = fd.get("file");
+  if (!(file instanceof File) || !file.type.startsWith("image/")) return { error: "Hãy chọn một file ảnh." };
+  if (file.size > MAX_IMAGE_BYTES) return { error: "Ảnh quá lớn." };
+  try {
+    return { url: await uploadToCloudinary(file, FOLDER) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Không tải được ảnh lên." };
+  }
+}
+
+export async function createPost(content: string, images: string[]): Promise<{ post: PostView } | { error: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để đăng bài." };
+  const text = String(content ?? "").normalize("NFC").trim();
+  const imgs = Array.isArray(images) ? images : [];
+  if (!text && imgs.length === 0) return { error: "Hãy viết gì đó hoặc thêm ảnh." };
+  if (text.length > MAX_POST) return { error: `Bài tối đa ${MAX_POST} ký tự.` };
+  if (imgs.length > MAX_IMAGES || !imgs.every(isOurImage)) return { error: `Tối đa ${MAX_IMAGES} ảnh.` };
+  const hit = await bannedHit(text);
+  if (hit) return { error: `Bài có từ không phù hợp ("${hit}"). Hãy sửa lại.` };
+  const today = await prisma.post.count({ where: { authorId: me.id, createdAt: { gte: new Date(Date.now() - DAY) } } });
+  if (today >= POSTS_PER_DAY) return { error: "Hôm nay bạn đăng khá nhiều rồi, hãy quay lại sau." };
+
+  const p = await prisma.post.create({ data: { authorId: me.id, content: text, images: imgs } });
+  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
+  return {
+    post: {
+      id: p.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, images: imgs,
+      createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null,
+    },
+  };
+}
+
+/** Chủ bài hoặc quản trị xóa bài (kèm bình luận và cảm xúc). */
+export async function deletePost(id: number): Promise<{ ok: true } | { error: string }> {
+  const me = await currentUser();
+  const admin = await isAdmin();
+  if (!Number.isInteger(id) || (!me && !admin)) return { error: "Không xóa được." };
+  const r = await prisma.post.deleteMany({ where: { id, ...(admin ? {} : { authorId: me!.id }) } });
+  return r.count ? { ok: true } : { error: "Không xóa được." };
+}
+
+/** Thả cảm xúc; type = null để bỏ. Trả về số đếm mới của bài. */
+export async function react(postId: number, type: ReactionType | null): Promise<{ counts: Partial<Record<ReactionType, number>> } | { error: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để thả cảm xúc." };
+  if (!Number.isInteger(postId) || (type !== null && !isReaction(type))) return { error: "Yêu cầu không hợp lệ." };
+  if (!(await prisma.post.findUnique({ where: { id: postId }, select: { id: true } }))) return { error: "Bài không còn." };
+  if (type === null) await prisma.postReaction.deleteMany({ where: { userId: me.id, postId } });
+  else await prisma.postReaction.upsert({ where: { userId_postId: { userId: me.id, postId } }, create: { userId: me.id, postId, type }, update: { type } });
+  return { counts: (await countsFor([postId])).get(postId) ?? {} };
+}
+
+/** 50 bình luận mới nhất của bài, cũ trước mới sau. */
+export async function getComments(postId: number): Promise<CommentView[]> {
+  if (!Number.isInteger(postId)) return [];
+  const rows = await prisma.comment.findMany({
+    where: { postId },
+    orderBy: { id: "desc" },
+    take: 50, // shortcut: chưa phân trang bình luận, thêm "Xem thêm" khi một bài có nhiều bình luận
+    select: { id: true, authorId: true, content: true, createdAt: true, author: { select: { name: true, avatarUrl: true } } },
+  });
+  return rows.reverse().map((c) => ({ id: c.id, authorId: c.authorId, author: c.author.name, avatar: c.author.avatarUrl, content: c.content, createdAt: c.createdAt.toISOString() }));
+}
+
+export async function addComment(postId: number, content: string): Promise<{ comment: CommentView } | { error: string }> {
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để bình luận." };
+  const text = String(content ?? "").normalize("NFC").trim();
+  if (!Number.isInteger(postId)) return { error: "Bài không còn." };
+  if (!text) return { error: "Hãy viết bình luận." };
+  if (text.length > MAX_COMMENT) return { error: `Bình luận tối đa ${MAX_COMMENT} ký tự.` };
+  const hit = await bannedHit(text);
+  if (hit) return { error: `Bình luận có từ không phù hợp ("${hit}"). Hãy sửa lại.` };
+  const today = await prisma.comment.count({ where: { authorId: me.id, createdAt: { gte: new Date(Date.now() - DAY) } } });
+  if (today >= COMMENTS_PER_DAY) return { error: "Hôm nay bạn bình luận khá nhiều rồi, hãy quay lại sau." };
+  if (!(await prisma.post.findUnique({ where: { id: postId }, select: { id: true } }))) return { error: "Bài không còn." };
+
+  const c = await prisma.comment.create({ data: { postId, authorId: me.id, content: text } });
+  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
+  return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, createdAt: c.createdAt.toISOString() } };
+}
+
+export async function deleteComment(id: number): Promise<{ ok: true } | { error: string }> {
+  const me = await currentUser();
+  const admin = await isAdmin();
+  if (!Number.isInteger(id) || (!me && !admin)) return { error: "Không xóa được." };
+  const r = await prisma.comment.deleteMany({ where: { id, ...(admin ? {} : { authorId: me!.id }) } });
+  return r.count ? { ok: true } : { error: "Không xóa được." };
+}

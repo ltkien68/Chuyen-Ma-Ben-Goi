@@ -66,6 +66,9 @@ model User {
   readDays      ReadDay[]
   reviews       Review[]
   reviewVotes   ReviewVote[]
+  posts         Post[]
+  postReactions PostReaction[]
+  comments      Comment[]
   tagGenre      Genre?            @relation(fields: [tagGenreId], references: [id], onDelete: SetNull)
 }
 
@@ -167,4 +170,53 @@ model BannedWord {
   id        Int      @id @default(autoincrement())
   word      String   @unique
   createdAt DateTime @default(now())
+}
+
+// ---------- Cộng đồng: bài đăng kiểu Threads ----------
+// Dung lượng nhỏ có chủ đích: chữ tối đa 500 ký tự, ảnh nằm ở Cloudinary (đây chỉ lưu URL), tối đa 2 ảnh/bài.
+enum Reaction {
+  LIKE
+  LOVE
+  HAHA
+  SAD
+  ANGRY
+}
+
+model Post {
+  id        Int            @id @default(autoincrement())
+  authorId  Int
+  content   String         @db.VarChar(500)
+  images    String[]
+  createdAt DateTime       @default(now())
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions PostReaction[]
+  comments  Comment[]
+
+  @@index([authorId, createdAt])
+}
+
+// Mỗi người một cảm xúc cho mỗi bài; bấm cảm xúc khác thì đổi, bấm lại thì bỏ.
+model PostReaction {
+  userId Int
+  postId Int
+  type   Reaction
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+// Bình luận phẳng (không trả lời lồng nhau), tối đa 300 ký tự.
+model Comment {
+  id        Int      @id @default(autoincrement())
+  postId    Int
+  authorId  Int
+  content   String   @db.VarChar(300)
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, id])
+  @@index([authorId, createdAt])
 }
