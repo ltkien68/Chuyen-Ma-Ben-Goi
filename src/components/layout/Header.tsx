@@ -42,28 +42,76 @@ const panel =
 
 const navItem = "rounded-md px-3 py-1.5 text-bone/85 transition-colors hover:bg-tide hover:text-wisp";
 
+/* Desktop, theo CSS thật của apple.com (globalnav):
+   - Từng dòng: hiện dần + trượt xuống 4px trong 320ms, trễ = thứ tự dòng × 20ms + (cột + 1) × 80ms.
+   - Khi đóng: các dòng tắt ngay trong 160ms, không trễ; bảng khép lên sau 120ms để chữ kịp tắt trước. */
+const dItem =
+  "opacity-0 -translate-y-1 transition-[opacity,translate] duration-160 ease-apple flyout-open:translate-y-0 flyout-open:opacity-100 flyout-open:duration-320 flyout-open:[transition-delay:calc(var(--i)*20ms+(var(--g)+1)*80ms)]";
+const dPanel =
+  "invisible absolute inset-x-0 top-full bg-abyss shadow-2xl shadow-black/60 [clip-path:inset(0_0_100%_0)] transition-[clip-path,visibility] delay-120 duration-240 ease-apple flyout-open:visible flyout-open:delay-0 flyout-open:[clip-path:inset(0_0_-4rem_0)]";
+const v = (o: Record<string, number>) => o as React.CSSProperties;
+
+function DesktopFlyout({ genres }: { genres: Genre[] }) {
+  const more = [
+    { href: "/truyen?sap-xep=doc-nhieu", label: "Truyện hay" },
+    { href: "/truyen", label: "Tất cả truyện" },
+    { href: "/xep-hang", label: "Xếp hạng" },
+  ];
+  return (
+    // Khối hover cao bằng cả header để rê chuột từ chữ xuống bảng không bị đứt.
+    <div className="flyout flex items-center self-stretch">
+      <button type="button" className={`${navItem} flex items-center gap-1 flyout-open:bg-tide flyout-open:text-wisp`}>
+        Thể loại
+        <svg viewBox="0 0 20 20" className="size-3.5 transition-transform duration-240 ease-apple flyout-open:rotate-180" aria-hidden="true">
+          <path fill="currentColor" d="M5.5 7.5 10 12l4.5-4.5z" />
+        </svg>
+      </button>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed inset-x-0 bottom-0 top-14 -z-10 bg-ink/50 opacity-0 backdrop-blur-[20px] transition-[opacity,visibility] duration-320 ease-apple flyout-open:visible flyout-open:opacity-100 flyout-open:delay-80"
+      />
+      <div className={dPanel}>
+        <div className="site-container flex gap-20 pb-12 pt-8">
+          <div style={v({ "--g": 0 })}>
+            <p className={`${dItem} mb-3 text-xs text-fog`} style={v({ "--i": 0 })}>Thể loại</p>
+            <ul className="grid grid-flow-col grid-rows-[repeat(6,auto)] gap-x-12 gap-y-1">
+              {genres.map((g, i) => (
+                <li key={g.id} className={dItem} style={v({ "--i": i + 1 })}>
+                  <Link href={`/the-loai/${g.slug}`} className="block py-0.5 text-2xl font-semibold text-bone transition-colors hover:text-wisp">
+                    {g.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div style={v({ "--g": 1 })}>
+            <p className={`${dItem} mb-3 text-xs text-fog`} style={v({ "--i": 0 })}>Khám phá</p>
+            <ul className="space-y-2">
+              {more.map((m, i) => (
+                <li key={m.href} className={dItem} style={v({ "--i": i + 1 })}>
+                  <Link href={m.href} className="text-sm font-semibold text-bone transition-colors hover:text-wisp">{m.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Header({ genres }: { genres: Genre[] }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-tide bg-abyss">
+    <header className="sticky top-0 z-40 border-b border-tide bg-abyss transition-[border-color] delay-360 has-[.flyout:hover]:border-transparent has-[.flyout:hover]:delay-0">
       {/* Không dùng backdrop-blur ở header: nó làm lớp màn `fixed` bên dưới bị giới hạn trong header. */}
       {/* lg: 3 cột (logo | nav | tìm kiếm), 2 cột ngoài bằng nhau nên nav luôn ở chính giữa */}
       <div className="site-container flex h-14 items-center justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Logo className="justify-self-start" />
 
         {/* Desktop nav. Bảng menu ẩn bằng `hidden` (không phải cách <details> tự ẩn) để @starting-style chạy được khi mở. */}
-        <nav className="hidden items-center gap-1 text-sm font-medium lg:flex">
-          <Flyout className="group relative">
-            <summary className={`${navItem} flex cursor-pointer list-none items-center gap-1 group-open:bg-tide group-open:text-wisp`}>
-              Thể loại
-              <svg viewBox="0 0 20 20" className="size-3.5 transition-transform duration-200 ease-out group-open:rotate-180 group-data-closing:rotate-0" aria-hidden="true">
-                <path fill="currentColor" d="M5.5 7.5 10 12l4.5-4.5z" />
-              </svg>
-            </summary>
-            <Curtain />
-            <div className={`${panel} absolute left-1/2 top-11 w-96 -translate-x-1/2 [--d:80ms] rounded-lg border border-tide bg-abyss p-2 shadow-2xl shadow-black`}>
-              <GenreList genres={genres} />
-            </div>
-          </Flyout>
+        {/* Không đặt `relative` ở đây: bảng menu bám theo header để tràn hết bề ngang. */}
+        <nav className="hidden items-center gap-1 self-stretch text-sm font-medium lg:flex">
+          <DesktopFlyout genres={genres} />
           <Link href="/truyen?sap-xep=doc-nhieu" className={navItem}>Truyện hay</Link>
           <Link href="/truyen" className={navItem}>Tất cả truyện</Link>
           <Link href="/xep-hang" className={navItem}>Xếp hạng</Link>

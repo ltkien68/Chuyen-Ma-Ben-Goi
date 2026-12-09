@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Menu header kiểu apple.com: mở khi rê chuột vào khối .flyout, hoặc khi dùng bàn phím (Tab) vào trong nó.
+   Dùng :focus-visible thay :focus-within để bấm chuột vào link xong, rời chuột ra là menu đóng. */
+@custom-variant flyout-open (&:where(.flyout:hover *, .flyout:has(:focus-visible) *));
+
 /* Bảng màu xanh đậm – đen. Đổi màu toàn site chỉ cần sửa ở đây. */
 @theme {
   --color-ink: #04070d;        /* nền chính */
@@ -20,6 +24,8 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   /* Đường cong menu của apple.com (globalnav flyout) */
   --ease-apple: cubic-bezier(0.4, 0, 0.6, 1);
+  /* Đường cong thẻ sản phẩm apple.com/store (phóng 1.01 + bóng đậm hơn khi hover, 300ms) */
+  --ease-card: cubic-bezier(0, 0, 0.5, 1);
 
   /* Tiêu đề banner hiện ra từ sương: chỉ chạy một lần khi tải trang */
   --animate-emerge: emerge 900ms var(--ease-out) both;
