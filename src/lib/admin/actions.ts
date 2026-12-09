@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { findBanned, normalizeWord } from "@/lib/banned";
+import { endUserSession } from "@/lib/auth/session";
 import { recount } from "@/lib/ratings";
 import { slugify } from "@/lib/slug";
 import { checkPassword, endSession, requireAdmin, startSession } from "./auth";
@@ -38,6 +39,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     await new Promise((r) => setTimeout(r, 800)); // làm chậm việc dò mật khẩu
     return { error: "Sai mật khẩu. Kiểm tra lại ADMIN_PASSWORD trong file .env." };
   }
+  await endUserSession(); // vào quản trị thì thoát tài khoản người đọc: trang web công khai chỉ còn là khách
   await startSession();
   redirect("/quan-tri");
 }
