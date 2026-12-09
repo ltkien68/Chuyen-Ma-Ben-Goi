@@ -14,8 +14,16 @@ type Props = {
 };
 
 /** Ô soạn chương dùng đúng font và cột chữ của trang đọc, để thấy trước truyện sẽ hiện ra thế nào. */
-export default function ChapterForm({ storyId, storyTitle, number, chapter }: Props) {
-  const [state, action, pending] = useActionState<FormState, FormData>(saveChapter, {});
+export default function ChapterForm({
+  storyId,
+  storyTitle,
+  number,
+  chapter,
+}: Props) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    saveChapter,
+    {},
+  );
   const [content, setContent] = useState(chapter?.content ?? "");
   const words = wordCount(content);
   const paragraphs = content.split(/\n\s*\n/).filter((p) => p.trim()).length;
@@ -26,8 +34,12 @@ export default function ChapterForm({ storyId, storyTitle, number, chapter }: Pr
       {chapter && <input type="hidden" name="id" value={chapter.id} />}
 
       <div className="mx-auto max-w-[36rem] rounded-xl border border-tide bg-ink px-5 pb-10 pt-8 sm:px-10">
-        <p className="text-sm text-fog">{storyTitle}, phần {number}</p>
-        <label htmlFor="title" className="sr-only">Tên chương</label>
+        <p className="text-sm text-fog">
+          {storyTitle}, phần {number}
+        </p>
+        <label htmlFor="title" className="sr-only">
+          Tên chương
+        </label>
         <input
           id="title"
           name="title"
@@ -36,14 +48,18 @@ export default function ChapterForm({ storyId, storyTitle, number, chapter }: Pr
           placeholder="Tên chương"
           className="mt-1 w-full bg-transparent font-display text-4xl leading-tight text-bone placeholder:text-fog/50 focus:outline-none"
         />
-        <label htmlFor="content" className="sr-only">Nội dung chương</label>
+        <label htmlFor="content" className="sr-only">
+          Nội dung chương
+        </label>
         <textarea
           id="content"
           name="content"
           required
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder={"Dán hoặc gõ nội dung chương ở đây.\n\nĐể một dòng trống giữa hai đoạn văn."}
+          placeholder={
+            "Dán hoặc gõ nội dung chương ở đây.\n\nĐể một dòng trống giữa hai đoạn văn."
+          }
           className="mt-8 min-h-[60vh] w-full resize-none bg-transparent font-read text-[18px] leading-[1.8] text-bone [field-sizing:content] placeholder:text-fog/50 focus:outline-none"
         />
       </div>
@@ -52,10 +68,20 @@ export default function ChapterForm({ storyId, storyTitle, number, chapter }: Pr
       <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-tide bg-abyss/95 px-4 py-3 backdrop-blur lg:-mx-10 lg:px-10">
         <div className="mx-auto flex max-w-[36rem] flex-wrap items-center gap-x-4 gap-y-2">
           <p className="mr-auto text-sm text-fog" aria-live="polite">
-            {words.toLocaleString("vi-VN")} chữ, {paragraphs} đoạn, ~{words ? readMinutes(content) : 0} phút đọc
+            {words.toLocaleString("vi-VN")} chữ, {paragraphs} đoạn, ~
+            {words ? readMinutes(content) : 0} phút đọc
           </p>
-          {state.error && <p role="alert" className="w-full text-sm text-ember sm:order-first sm:w-auto">{state.error}</p>}
-          <Link href={`/quan-tri/truyen/${storyId}`} className={btnGhost}>Hủy</Link>
+          {state.error && (
+            <p
+              role="alert"
+              className="w-full text-sm text-ember sm:order-first sm:w-auto"
+            >
+              {state.error}
+            </p>
+          )}
+          <Link href={`/quan-tri/truyen/${storyId}`} className={btnGhost}>
+            Hủy
+          </Link>
           <button disabled={pending} className={btnPrimary}>
             {pending ? "Đang lưu…" : chapter ? "Lưu chương" : "Thêm chương"}
           </button>
