@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import Avatar from "@/components/auth/Avatar";
 import { addComment, deleteComment, deletePost, getComments, react, type CommentView, type PostView } from "@/lib/community";
-import { MAX_COMMENT, REACTIONS, type ReactionType } from "@/lib/reactions";
+import { MAX_COMMENT, type ReactionType } from "@/lib/reactions";
+import Reactions from "./Reactions";
 
 // Giờ tương đối; thẻ <time> có suppressHydrationWarning vì máy chủ và trình duyệt lệch múi giờ/đồng hồ.
 function ago(iso: string) {
@@ -106,22 +107,7 @@ export default function PostCard({ post, me, admin, onDeleted }: { post: PostVie
 
           {!post.approved && <p className="mt-3 rounded-md bg-tide px-3 py-2 text-xs text-fog">Bài đang chờ quản trị duyệt, chỉ mình bạn thấy. Duyệt xong mọi người mới thấy và thả cảm xúc, bình luận được.</p>}
           <div className={`-ml-2 mt-2 flex flex-wrap items-center gap-1 ${post.approved ? "" : "hidden"}`}>
-            {REACTIONS.map((r) => {
-              const on = mine === r.type;
-              const n = counts[r.type] ?? 0;
-              const cls = `press inline-flex h-8 items-center gap-1 rounded-full px-2 text-xs transition-colors ${on ? "bg-lantern/25 text-wisp ring-1 ring-lantern/50" : "text-fog hover:bg-tide hover:text-bone"}`;
-              const body = (
-                <>
-                  <span className="text-base leading-none" aria-hidden="true">{r.emoji}</span>
-                  {n > 0 && <span className="tabular-nums">{n}</span>}
-                </>
-              );
-              return me == null ? (
-                <Link key={r.type} href="/dang-nhap" title="Đăng nhập để thả cảm xúc" aria-label={`${r.label} (cần đăng nhập)`} className={cls}>{body}</Link>
-              ) : (
-                <button key={r.type} type="button" aria-pressed={on} aria-label={r.label} title={r.label} onClick={() => pick(r.type)} className={cls}>{body}</button>
-              );
-            })}
+            <Reactions counts={counts} mine={mine} loggedIn={me != null} onPick={pick} />
             <button type="button" aria-expanded={open} onClick={toggleComments} className="press ml-1 inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs text-fog hover:bg-tide hover:text-bone">
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
                 <path d="M4 5h16v11H9l-5 4V5Z" />

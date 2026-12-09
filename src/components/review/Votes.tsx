@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
+import { THUMB_PATH } from "@/lib/reactions";
 import { getVotes, voteReview, type Votes } from "@/lib/reviews";
 
 const Ctx = createContext<{ storyId: number; votes: Votes | null; set: (v: Votes) => void } | null>(null);
@@ -19,7 +20,6 @@ export function VotesProvider({ storyId, children }: { storyId: number; children
   return <Ctx value={{ storyId, votes, set }}>{children}</Ctx>;
 }
 
-const thumb = "M7 10v11H3V10h4Zm2 11V10l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.6 21H9Z";
 
 /** Like (có số) và dislike (không hiện số) cho đánh giá của người khác. */
 export function VoteButtons({ authorId, initialLikes }: { authorId: number; initialLikes: number }) {
@@ -54,7 +54,7 @@ export function VoteButtons({ authorId, initialLikes }: { authorId: number; init
     const cls = `press inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors ${on ? "bg-lantern/20 text-wisp" : "text-fog hover:bg-tide hover:text-bone"}`;
     const icon = (
       <svg viewBox="0 0 24 24" className={`size-4 ${liked ? "" : "rotate-180"}`} fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-        <path d={thumb} />
+        <path d={THUMB_PATH} />
       </svg>
     );
     const body = (
