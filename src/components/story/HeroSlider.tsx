@@ -14,6 +14,42 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
   const [paused, setPaused] = useState(false); // người dùng bấm nút dừng
   const [holding, setHolding] = useState(false); // đang rê chuột hoặc focus vào banner
 
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const swallowClick = useRef(false); // click đến ngay sau khi nhả chuột: bỏ qua để kéo xong không mở truyện
+
+  // Chuột kéo được như vuốt trên điện thoại (cảm ứng đã vuốt được nhờ cuộn gập sẵn của trình duyệt).
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, moved: false };
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5) return;
+    if (!d.moved) {
+      d.moved = true;
+      setDragging(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    e.currentTarget.scrollLeft = d.left - dx;
+  };
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    const w = e.currentTarget.clientWidth;
+    const dx = e.clientX - d.x;
+    const from = Math.round(d.left / w);
+    // kéo quá 1/5 bề ngang là sang banner kế, không thì quay lại
+    const to = Math.abs(dx) > w / 5 ? from - Math.sign(dx) : from;
+    swallowClick.current = true;
+    setTimeout(() => (swallowClick.current = false), 0);
+    setDragging(false);
+    go(Math.max(0, Math.min(slides.length - 1, to)));
+  };
+
   const go = (i: number) => {
     const el = track.current;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -38,12 +74,18 @@ export default function HeroSlider({ slides }: { slides: Slide[] }) {
       <div
         ref={track}
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onClickCapture={(e) => { if (swallowClick.current) e.preventDefault(); }}
+        className={`no-scrollbar flex overflow-x-auto select-none ${dragging ? "cursor-grabbing" : "snap-x snap-mandatory sm:cursor-grab"}`}
       >
         {slides.map((s) => (
           <Link
             key={s.id}
             href={`/truyen/${s.slug}`}
+            draggable={false}
             className="relative block aspect-[4/5] w-full shrink-0 snap-start sm:aspect-[16/7]"
           >
             {/* Màn rộng (16:7) dùng ảnh banner ngang nếu có; điện thoại (4:5) vẫn dùng ảnh bìa dọc. */}
