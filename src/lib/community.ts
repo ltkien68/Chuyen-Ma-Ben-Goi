@@ -118,7 +118,17 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
 
 /** Tải một ảnh (đã thu nhỏ) cho bài sắp đăng. */
 export async function uploadPostImage(fd: FormData): Promise<{ url?: string; error?: string }> {
-  if (!(await currentUser()) && !(await isAdmin())) return { error: "Hãy đăng nhập để đăng ảnh." };
+  if (!(await currentUser())) return { error: "Hãy đăng nhập để đăng ảnh." };
+  return uploadImage(fd);
+}
+
+/** Như uploadPostImage nhưng chỉ cho quản trị, dùng ở trang quản trị. */
+export async function uploadAdminPostImage(fd: FormData): Promise<{ url?: string; error?: string }> {
+  if (!(await isAdmin())) return { error: "Cần đăng nhập quản trị." };
+  return uploadImage(fd);
+}
+
+async function uploadImage(fd: FormData): Promise<{ url?: string; error?: string }> {
   const file = fd.get("file");
   if (!(file instanceof File) || !file.type.startsWith("image/")) return { error: "Hãy chọn một file ảnh." };
   if (file.size > MAX_IMAGE_BYTES) return { error: "Ảnh quá lớn." };
@@ -130,31 +140,38 @@ export async function uploadPostImage(fd: FormData): Promise<{ url?: string; err
 }
 
 export async function createPost(content: string, images: string[]): Promise<{ post: PostView } | { error: string }> {
-  const admin = await isAdmin();
-  const me = admin ? null : await currentUser(); // đang đăng nhập quản trị thì đăng với tư cách ADMIN
-  if (!admin && !me) return { error: "Hãy đăng nhập để đăng bài." };
+  const me = await currentUser();
+  if (!me) return { error: "Hãy đăng nhập để đăng bài." };
   const text = String(content ?? "").normalize("NFC").trim();
   const imgs = Array.isArray(images) ? images : [];
   if (!text && imgs.length === 0) return { error: "Hãy viết gì đó hoặc thêm ảnh." };
   if (text.length > MAX_POST) return { error: `Bài tối đa ${MAX_POST} ký tự.` };
   if (imgs.length > MAX_IMAGES || !imgs.every(isOurImage)) return { error: `Tối đa ${MAX_IMAGES} ảnh.` };
-  if (admin) {
-    const p = await prisma.post.create({ data: { byAdmin: true, approved: true, content: text, images: imgs } });
-    return { post: { id: p.id, authorId: 0, author: "ADMIN", avatar: null, byAdmin: true, content: text, images: imgs, createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: true } };
-  }
   const hit = await bannedHit(text);
   if (hit) return { error: `Bài có từ không phù hợp ("${hit}"). Hãy sửa lại.` };
-  const today = await prisma.post.count({ where: { authorId: me!.id, createdAt: { gte: new Date(Date.now() - DAY) } } });
+  const today = await prisma.post.count({ where: { authorId: me.id, createdAt: { gte: new Date(Date.now() - DAY) } } });
   if (today >= POSTS_PER_DAY) return { error: "Hôm nay bạn đăng khá nhiều rồi, hãy quay lại sau." };
 
-  const p = await prisma.post.create({ data: { authorId: me!.id, content: text, images: imgs } });
-  const u = await prisma.user.findUnique({ where: { id: me!.id }, select: { name: true, avatarUrl: true } });
+  const p = await prisma.post.create({ data: { authorId: me.id, content: text, images: imgs } });
+  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
   return {
     post: {
-      id: p.id, authorId: me!.id, author: u?.name ?? me!.name, avatar: u?.avatarUrl ?? null, byAdmin: false, content: text, images: imgs,
+      id: p.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, byAdmin: false, content: text, images: imgs,
       createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: false,
     },
   };
+}
+
+/** Quản trị đăng bài với tên ADMIN, tự duyệt. Chỉ gọi từ trang quản trị; đăng ở trang Cộng đồng luôn là tài khoản người đọc. */
+export async function createAdminPost(content: string, images: string[]): Promise<{ post: PostView } | { error: string }> {
+  if (!(await isAdmin())) return { error: "Cần đăng nhập quản trị." };
+  const text = String(content ?? "").normalize("NFC").trim();
+  const imgs = Array.isArray(images) ? images : [];
+  if (!text && imgs.length === 0) return { error: "Hãy viết gì đó hoặc thêm ảnh." };
+  if (text.length > MAX_POST) return { error: `Bài tối đa ${MAX_POST} ký tự.` };
+  if (imgs.length > MAX_IMAGES || !imgs.every(isOurImage)) return { error: `Tối đa ${MAX_IMAGES} ảnh.` };
+  const p = await prisma.post.create({ data: { byAdmin: true, approved: true, content: text, images: imgs } });
+  return { post: { id: p.id, authorId: 0, author: "ADMIN", avatar: null, byAdmin: true, content: text, images: imgs, createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: true } };
 }
 
 /** Chủ bài hoặc quản trị xóa bài (kèm bình luận và cảm xúc). */

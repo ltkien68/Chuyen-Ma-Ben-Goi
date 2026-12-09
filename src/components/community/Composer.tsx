@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPost, uploadPostImage, type PostView } from "@/lib/community";
 import { MAX_IMAGES, MAX_POST } from "@/lib/reactions";
 import { shrinkImage } from "@/lib/shrinkImage";
@@ -8,7 +9,12 @@ import { shrinkImage } from "@/lib/shrinkImage";
 type Pick = { blob: Blob; preview: string };
 
 /** Ô đăng bài: chữ là chính, thêm được tối đa 2 ảnh (thu nhỏ ở trình duyệt rồi mới tải lên). */
-export default function Composer({ onPosted }: { onPosted: (p: PostView) => void }) {
+type Upload = (fd: FormData) => Promise<{ url?: string; error?: string }>;
+type Create = (content: string, images: string[]) => Promise<{ post: PostView } | { error: string }>;
+
+// Mặc định đăng bằng tài khoản người đọc; trang quản trị truyền hàm của quản trị. Không có onPosted thì tải lại trang.
+export default function Composer({ onPosted, create = createPost, upload = uploadPostImage }: { onPosted?: (p: PostView) => void; create?: Create; upload?: Upload }) {
+  const router = useRouter();
   const [text, setText] = useState("");
   const [picks, setPicks] = useState<Pick[]>([]);
   const [error, setError] = useState("");
@@ -46,16 +52,17 @@ export default function Composer({ onPosted }: { onPosted: (p: PostView) => void
       for (const p of picks) {
         const fd = new FormData();
         fd.append("file", p.blob, "anh.jpg");
-        const r = await uploadPostImage(fd);
+        const r = await upload(fd);
         if (!r.url) throw new Error(r.error ?? "Không tải được ảnh lên.");
         urls.push(r.url);
       }
-      const r = await createPost(text, urls);
+      const r = await create(text, urls);
       if ("error" in r) throw new Error(r.error);
       picks.forEach((p) => URL.revokeObjectURL(p.preview));
       setText("");
       setPicks([]);
-      onPosted(r.post);
+      if (onPosted) onPosted(r.post);
+      else router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không đăng được, thử lại sau.");
     } finally {

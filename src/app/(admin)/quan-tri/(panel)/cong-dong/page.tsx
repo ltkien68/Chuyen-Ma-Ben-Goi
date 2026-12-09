@@ -1,7 +1,9 @@
+import Composer from "@/components/community/Composer";
 import DeleteButton from "@/components/admin/DeleteButton";
 import { btnGhost, btnPrimary, hint } from "@/components/admin/ui";
 import { approvePost, rejectPost, removeComment } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
+import { createAdminPost, uploadAdminPostImage } from "@/lib/community";
 import { prisma } from "@/lib/db";
 
 const sized = (u: string) => u.replace("/f_auto,q_auto/", "/f_auto,q_auto,w_400/");
@@ -28,6 +30,12 @@ export default async function AdminCommunityPage() {
         <h1 className="text-2xl font-semibold">Cộng đồng</h1>
         <p className="mt-1 text-sm text-fog">Bài mới chờ duyệt mới hiện công khai. Bình luận hiện ngay, quản trị xóa khi cần.</p>
       </div>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold">Đăng bài với tên ADMIN</h2>
+        <Composer create={createAdminPost} upload={uploadAdminPostImage} />
+        <p className={hint}>Bài tự được duyệt và hiện ở trang Cộng đồng với logo và nhãn ADMIN.</p>
+      </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold">Chờ duyệt ({pending.length})</h2>
