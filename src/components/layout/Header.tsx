@@ -74,7 +74,7 @@ function DesktopFlyout({ genres }: { genres: Genre[] }) {
             <ul className="grid grid-cols-3 gap-x-8">
               {genres.map((g, i) => (
                 <li key={g.id} className={dItem} style={v({ "--i": i + 1 })}>
-                  <Link href={`/the-loai/${g.slug}`} className="group/row flex items-center justify-between border-b border-tide/60 py-2.5 text-[13px] text-bone/85 transition-colors duration-150 hover:text-bone">
+                  <Link href={`/the-loai/${g.slug}`} className="group/row flex items-center justify-between py-2.5 text-[13px] text-bone/85 transition-colors duration-150 hover:text-bone">
                     {g.name}
                     {/* Mũi tên lướt vào khi rê chuột: báo dòng này bấm được mà không cần tô nền */}
                     <span aria-hidden="true" className="-translate-x-1 text-wisp opacity-0 transition-[opacity,translate] duration-150 ease-out group-hover/row:translate-x-0 group-hover/row:opacity-100">→</span>
