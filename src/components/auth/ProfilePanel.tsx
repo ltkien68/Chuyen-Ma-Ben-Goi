@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import CoverCropper from "@/components/admin/CoverCropper";
 import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui";
-import { changePassword, getProfile, removeAvatar, setTag, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
+import { changePassword, getProfile, removeAvatar, setTag, unlinkAccount, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
 import { TAG_AT } from "@/lib/tags";
 import Avatar from "./Avatar";
 import StreakCalendar from "./StreakCalendar";
@@ -39,19 +39,26 @@ function NameForm({ name, onSaved }: { name: string; onSaved: () => void }) {
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ needsCurrent, onSaved }: { needsCurrent: boolean; onSaved: () => void }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(changePassword, {});
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) form.current?.reset();
-  }, [state]);
+    if (state.ok) {
+      form.current?.reset();
+      onSaved();
+    }
+  }, [state]); // eslint-disable-line react-hooks/exhaustive-deps -- chỉ chạy khi có kết quả lưu mới
   return (
     <form ref={form} action={action} className={`${card} space-y-4`}>
       <h2 className="font-semibold">Đổi mật khẩu</h2>
-      <div>
-        <label htmlFor="current" className={label}>Mật khẩu hiện tại</label>
-        <input id="current" name="current" type="password" required maxLength={128} autoComplete="current-password" className={field} />
-      </div>
+      {needsCurrent ? (
+        <div>
+          <label htmlFor="current" className={label}>Mật khẩu hiện tại</label>
+          <input id="current" name="current" type="password" required maxLength={128} autoComplete="current-password" className={field} />
+        </div>
+      ) : (
+        <p className={hint}>Bạn vừa đăng nhập bằng Google hoặc Facebook nên đặt mật khẩu mới được ngay, không cần mật khẩu cũ.</p>
+      )}
       <div>
         <label htmlFor="password" className={label}>Mật khẩu mới</label>
         <input id="password" name="password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={field} />
@@ -93,7 +100,7 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
             <span className="truncate">{profile.name}</span>
             {shownTag(profile) && <TagBadge tag={shownTag(profile)!} />}
           </p>
-          <p className="truncate text-sm text-fog">{profile.email}</p>
+          <p className="truncate text-sm text-fog">{profile.login}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -130,7 +137,50 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
   );
 }
 
-const shownTag = (p: Profile) => p.tags.find((t) => t.genreId === p.tagGenreId)?.tag;
+// Lỗi do /api/oauth/.../callback gửi về qua ?loi= khi liên kết không được.
+const LINK_ERRORS: Record<string, string> = {
+  huy: "Bạn đã hủy liên kết.",
+  "het-han": "Yêu cầu liên kết đã hết hạn. Hãy bấm lại.",
+  "da-dung": "Tài khoản đó đã liên kết với một người dùng khác.",
+  "that-bai": "Không liên kết được. Hãy thử lại sau.",
+};
+
+function LinksCard({ profile, error, onSaved }: { profile: Profile; error?: string; onSaved: () => void }) {
+  const [state, setState] = useState<ProfileState>(error && Object.hasOwn(LINK_ERRORS, error) ? { error: LINK_ERRORS[error] } : {});
+  const [pending, start] = useTransition();
+  return (
+    <div className={`${card} space-y-4`}>
+      <div>
+        <h2 className="font-semibold">Liên kết tài khoản</h2>
+        <p className={hint}>Liên kết rồi thì lần sau đăng nhập bằng một nút bấm, và đặt lại được mật khẩu nếu quên.</p>
+      </div>
+      {profile.links.map((l) => (
+        <div key={l.provider} className="flex items-center justify-between gap-3 rounded-lg border border-tide px-3 py-2 text-sm">
+          <span>
+            <span className="font-medium">{l.label}</span>
+            <span className="block text-xs text-fog">{l.linked ? "Đã liên kết" : "Chưa liên kết"}</span>
+          </span>
+          {l.linked ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => start(async () => { setState(await unlinkAccount(l.provider)); onSaved(); })}
+              className={btnGhost}
+            >
+              Hủy liên kết
+            </button>
+          ) : (
+            // Thẻ <a> thường: route chuyển hướng, không được tải trước.
+            <a href={`/api/oauth/${l.provider}?lien-ket=1`} className={btnGhost}>Liên kết</a>
+          )}
+        </div>
+      ))}
+      <Message state={state} />
+    </div>
+  );
+}
+
+const shownTag = (p: Profile) =>p.tags.find((t) => t.genreId === p.tagGenreId)?.tag;
 
 function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   const [state, setState] = useState<ProfileState>({});
@@ -180,7 +230,7 @@ function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void 
 }
 
 /** Trang quản lý tài khoản. Lấy dữ liệu ở trình duyệt vì server action làm mới được token khi hết hạn. */
-export default function ProfilePanel() {
+export default function ProfilePanel({ error }: { error?: string }) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>();
 
@@ -204,7 +254,8 @@ export default function ProfilePanel() {
       <StreakCalendar days={profile.days} className={card} />
       <TagsCard profile={profile} onSaved={() => load()} />
       <NameForm name={profile.name} onSaved={saved} />
-      {profile.hasPassword && <PasswordForm />}
+      {profile.links.length > 0 && <LinksCard profile={profile} error={error} onSaved={() => load()} />}
+      <PasswordForm needsCurrent={profile.needsCurrent} onSaved={() => load()} />
     </div>
   );
 }

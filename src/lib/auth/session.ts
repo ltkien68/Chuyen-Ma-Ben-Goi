@@ -13,6 +13,8 @@ import { prisma } from "@/lib/db";
 const ACCESS = "nd_at";
 const REFRESH = "nd_rt";
 const HINT = "nd_on"; // không bí mật, chỉ để trình duyệt biết có nên hỏi /api/tai-khoan không
+const PROOF = "nd_op";
+const PROOF_TTL = 10 * 60;
 const ACCESS_TTL = 15 * 60;
 const REFRESH_TTL = 30 * 24 * 60 * 60;
 const REUSE_GRACE_MS = 10_000; // 2 tab cùng làm mới một lúc thì tab sau không bị coi là đánh cắp
@@ -57,7 +59,30 @@ async function setCookies(user: SessionUser, refresh: string) {
 
 async function clearCookies() {
   const jar = await cookies();
-  [ACCESS, REFRESH, HINT].forEach((n) => jar.delete(n));
+  [ACCESS, REFRESH, HINT, PROOF].forEach((n) => jar.delete(n));
+}
+
+// Bằng chứng "vừa đăng nhập bằng Google / Facebook". Ký bằng khóa riêng để không dùng thay access token được.
+const proofKey = () => new Uint8Array(hkdfSync("sha256", jwtKey(), "", "chuyen-ma/vua-dang-nhap-oauth", 32));
+
+export async function setOAuthProof(userId: number) {
+  const proof = await new SignJWT().setProtectedHeader({ alg: "HS256" }).setSubject(String(userId)).setExpirationTime(`${PROOF_TTL}s`).sign(proofKey());
+  (await cookies()).set(PROOF, proof, { ...cookieBase, maxAge: PROOF_TTL });
+}
+
+export async function hasOAuthProof(userId: number) {
+  const token = (await cookies()).get(PROOF)?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, proofKey(), { algorithms: ["HS256"] });
+    return Number(payload.sub) === userId;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearOAuthProof() {
+  (await cookies()).delete(PROOF);
 }
 
 async function newRefreshToken(userId: number, family: string) {

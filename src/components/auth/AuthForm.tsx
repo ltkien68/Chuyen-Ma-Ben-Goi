@@ -12,8 +12,20 @@ export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
   return (
     <form action={action} className="space-y-5">
       <div>
-        <label htmlFor="email" className={label}>Email</label>
-        <input id="email" name="email" type="email" required autoFocus autoComplete="email" defaultValue={state.email} className={field} />
+        <label htmlFor="username" className={label}>{isRegister ? "Tên đăng nhập" : "Tên đăng nhập hoặc email"}</label>
+        <input
+          id="username"
+          name="username"
+          required
+          autoFocus
+          autoCapitalize="none"
+          spellCheck={false}
+          maxLength={254}
+          autoComplete="username"
+          defaultValue={state.username}
+          className={field}
+        />
+        {isRegister && <p className={hint}>3 đến 30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.</p>}
       </div>
       {isRegister && (
         <div>

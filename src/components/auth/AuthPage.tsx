@@ -8,16 +8,14 @@ import { readUser } from "@/lib/auth/session";
 const OAUTH_ERRORS: Record<string, string> = {
   huy: "Bạn đã hủy đăng nhập.",
   "het-han": "Phiên đăng nhập đã hết hạn. Hãy bấm lại nút đăng nhập.",
-  "khong-email": "Tài khoản này không có email đã xác minh. Hãy đăng ký bằng email và mật khẩu.",
-  "da-co-mat-khau": "Email này đã đăng ký bằng mật khẩu. Hãy đăng nhập bằng mật khẩu.",
-  "ben-khac": "Email này đã đăng ký bằng cách khác (Google hoặc Facebook). Hãy dùng đúng nút đó.",
+  "chua-lien-ket": "Chưa có tài khoản nào liên kết với tài khoản này. Hãy đăng ký hoặc đăng nhập bằng mật khẩu, rồi liên kết trong trang tài khoản.",
   "that-bai": "Không đăng nhập được. Hãy thử lại sau.",
 };
 
 export default async function AuthPage({ mode, error }: { mode: "dang-nhap" | "dang-ky"; error?: string }) {
   if (await readUser()) redirect("/");
   const isRegister = mode === "dang-ky";
-  const providers = enabledProviders();
+  const providers = isRegister ? [] : enabledProviders(); // Google / Facebook chỉ để đăng nhập, không để đăng ký
   return (
     <div className="site-container grid place-items-center py-16">
       <div className="w-full max-w-sm rounded-xl border border-tide bg-abyss p-6">
@@ -36,7 +34,7 @@ export default async function AuthPage({ mode, error }: { mode: "dang-nhap" | "d
                 Tiếp tục với {providerLabel(p)}
               </a>
             ))}
-            <p className="text-center text-xs text-fog">hoặc dùng email</p>
+            <p className="text-center text-xs text-fog">hoặc dùng mật khẩu</p>
           </div>
         )}
         <AuthForm mode={mode} />

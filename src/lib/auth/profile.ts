@@ -3,10 +3,12 @@
 import { prisma } from "@/lib/db";
 import { userReadDays, userTags, type GenreTag } from "@/lib/ranking";
 import { uploadToCloudinary } from "@/lib/admin/cloudinary";
+import { enabledProviders, isProvider, providerColumn, providerLabel, type Provider } from "./oauth";
 import { hashPassword, verifyPassword } from "./password";
-import { currentUser, setAccess, startUserSession, toSession } from "./session";
+import { clearOAuthProof, currentUser, hasOAuthProof, setAccess, startUserSession, toSession } from "./session";
 
-export type Profile = { name: string; email: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[]; hasPassword: boolean };
+export type LinkedAccount = { provider: Provider; label: string; linked: boolean };
+export type Profile = { name: string; login: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[]; links: LinkedAccount[]; needsCurrent: boolean };
 export type ProfileState = { error?: string; ok?: string };
 
 const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoảng 20–60 KB
@@ -15,12 +17,24 @@ const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoản
 export async function getProfile(): Promise<Profile | null> {
   const me = await currentUser();
   if (!me) return null;
-  const [u, tags, days] = await Promise.all([
-    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true, tagGenreId: true, passwordHash: true } }),
+  const [u, tags, days, proof] = await Promise.all([
+    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, username: true, email: true, avatarUrl: true, tagGenreId: true, googleId: true, facebookId: true } }),
     userTags(me.id),
     userReadDays(me.id),
+    hasOAuthProof(me.id),
   ]);
-  return u && { name: u.name, email: u.email, avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days, hasPassword: u.passwordHash.startsWith("scrypt$") };
+  if (!u) return null;
+  // Chỉ gửi xuống trình duyệt là đã liên kết hay chưa, không gửi mã của Google / Facebook.
+  const links = enabledProviders().map((p) => ({ provider: p, label: providerLabel(p), linked: Boolean(u[providerColumn(p)]) }));
+  return { name: u.name, login: u.username ?? u.email ?? "", avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days, links, needsCurrent: !proof };
+}
+
+export async function unlinkAccount(provider: string): Promise<ProfileState> {
+  const me = await currentUser();
+  if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
+  if (!isProvider(provider)) return { error: "Không hợp lệ." };
+  await prisma.user.update({ where: { id: me.id }, data: { [providerColumn(provider)]: null } });
+  return { ok: `Đã hủy liên kết ${providerLabel(provider)}.` };
 }
 
 // Lưu thay đổi rồi ký lại access token, để header thấy tên / ảnh mới ngay.
@@ -47,7 +61,9 @@ export async function changePassword(_: ProfileState, fd: FormData): Promise<Pro
   if (next !== String(fd.get("confirm") ?? "")) return { error: "Hai lần nhập mật khẩu mới không khớp." };
 
   const u = await prisma.user.findUnique({ where: { id: me.id } });
-  if (!u || !(await verifyPassword(current, u.passwordHash))) return { error: "Mật khẩu hiện tại không đúng." };
+  // Vừa đăng nhập bằng Google / Facebook (quên mật khẩu) thì không hỏi mật khẩu cũ.
+  if (!u || (!(await hasOAuthProof(u.id)) && !(await verifyPassword(current, u.passwordHash)))) return { error: "Mật khẩu hiện tại không đúng." };
+  await clearOAuthProof();
 
   await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(next) } });
   // Đăng xuất mọi thiết bị khác: thu hồi hết refresh token rồi cấp phiên mới cho thiết bị này.
