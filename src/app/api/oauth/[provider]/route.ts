@@ -6,7 +6,7 @@ import { authorizeUrl, isProvider } from "@/lib/auth/oauth";
 import { currentUser } from "@/lib/auth/session";
 
 /**
-  Chuyển sang Google / Facebook. `?lien-ket=1` là liên kết vào tài khoản đang đăng nhập, không có thì là đăng nhập.
+  Chuyển sang Google. `?lien-ket=1` là liên kết vào tài khoản đang đăng nhập, không có thì là đăng nhập.
   Cookie ghi kèm state chống giả mạo và người yêu cầu liên kết (0 = đăng nhập).
 */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {

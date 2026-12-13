@@ -62,7 +62,7 @@ async function clearCookies() {
   [ACCESS, REFRESH, HINT, PROOF].forEach((n) => jar.delete(n));
 }
 
-// Bằng chứng "vừa đăng nhập bằng Google / Facebook". Ký bằng khóa riêng để không dùng thay access token được.
+// Bằng chứng "vừa đăng nhập bằng Google". Ký bằng khóa riêng để không dùng thay access token được.
 const proofKey = () => new Uint8Array(hkdfSync("sha256", jwtKey(), "", "chuyen-ma/vua-dang-nhap-oauth", 32));
 
 export async function setOAuthProof(userId: number) {

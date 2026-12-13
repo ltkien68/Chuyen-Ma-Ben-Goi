@@ -18,13 +18,13 @@ export async function getProfile(): Promise<Profile | null> {
   const me = await currentUser();
   if (!me) return null;
   const [u, tags, days, proof] = await Promise.all([
-    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, username: true, email: true, avatarUrl: true, tagGenreId: true, googleId: true, facebookId: true } }),
+    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, username: true, email: true, avatarUrl: true, tagGenreId: true, googleId: true } }),
     userTags(me.id),
     userReadDays(me.id),
     hasOAuthProof(me.id),
   ]);
   if (!u) return null;
-  // Chỉ gửi xuống trình duyệt là đã liên kết hay chưa, không gửi mã của Google / Facebook.
+  // Chỉ gửi xuống trình duyệt là đã liên kết hay chưa, không gửi mã của Google.
   const links = enabledProviders().map((p) => ({ provider: p, label: providerLabel(p), linked: Boolean(u[providerColumn(p)]) }));
   return { name: u.name, login: u.username ?? u.email ?? "", avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days, links, needsCurrent: !proof };
 }
@@ -61,7 +61,7 @@ export async function changePassword(_: ProfileState, fd: FormData): Promise<Pro
   if (next !== String(fd.get("confirm") ?? "")) return { error: "Hai lần nhập mật khẩu mới không khớp." };
 
   const u = await prisma.user.findUnique({ where: { id: me.id } });
-  // Vừa đăng nhập bằng Google / Facebook (quên mật khẩu) thì không hỏi mật khẩu cũ.
+  // Vừa đăng nhập bằng Google (quên mật khẩu) thì không hỏi mật khẩu cũ.
   if (!u || (!(await hasOAuthProof(u.id)) && !(await verifyPassword(current, u.passwordHash)))) return { error: "Mật khẩu hiện tại không đúng." };
   await clearOAuthProof();
 

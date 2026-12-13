@@ -2,8 +2,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
-import { byProvider, fetchOAuthId, isProvider, type Provider } from "@/lib/auth/oauth";
-import { currentUser, setOAuthProof, startUserSession, toSession } from "@/lib/auth/session";
+import { uploadToCloudinary } from "@/lib/admin/cloudinary";
+import { byProvider, fetchOAuthProfile, isProvider, type OAuthProfile, type Provider } from "@/lib/auth/oauth";
+import { currentUser, setAccess, setOAuthProof, startUserSession, toSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 
 /** Đăng nhập vào tài khoản đã liên kết. Trả về đường dẫn sẽ chuyển tới. */
@@ -15,16 +16,41 @@ async function signIn(provider: Provider, oauthId: string) {
   return "/";
 }
 
-/** Gắn mã Google / Facebook vào tài khoản đã bấm nút liên kết. */
-async function link(provider: Provider, oauthId: string, userId: number) {
+/** Chép ảnh về Cloudinary (trang chỉ hiển thị ảnh do chính mình lưu). Lỗi thì bỏ qua, việc liên kết vẫn xong. */
+async function copyAvatar(url: string) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const image = await res.blob();
+    if (!res.ok || !image.type.startsWith("image/") || image.size > 500_000) return null;
+    return await uploadToCloudinary(image, "chuyen-ma-ben-goi/avatar");
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
+/** Người chưa tự đặt tên (tên còn trùng tên đăng nhập) hoặc chưa có ảnh thì lấy của Google. */
+async function fillProfile(userId: number, profile: OAuthProfile) {
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  const name = profile.name.trim().slice(0, 40);
+  const newName = u.name === u.username && name.length >= 2 ? name : undefined;
+  const avatarUrl = !u.avatarUrl && profile.picture ? await copyAvatar(profile.picture) : null;
+  if (!newName && !avatarUrl) return;
+  const saved = await prisma.user.update({ where: { id: userId }, data: { name: newName, avatarUrl: avatarUrl ?? undefined } });
+  await setAccess(toSession(saved)); // ký lại token để header hiện tên và ảnh mới ngay
+}
+
+/** Gắn mã Google vào tài khoản đã bấm nút liên kết. */
+async function link(provider: Provider, profile: OAuthProfile, userId: number) {
   if ((await currentUser())?.id !== userId) return "/dang-nhap?loi=het-han";
   try {
-    await prisma.user.update({ where: { id: userId }, data: byProvider(provider, oauthId) });
+    await prisma.user.update({ where: { id: userId }, data: byProvider(provider, profile.id) });
   } catch (e) {
-    // Cột unique: tài khoản Google / Facebook này đang gắn với người khác.
+    // Cột unique: tài khoản Google này đang gắn với người khác.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return "/tai-khoan?loi=da-dung";
     throw e;
   }
+  await fillProfile(userId, profile);
   return "/tai-khoan";
 }
 
@@ -43,8 +69,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
 
   let to: string;
   try {
-    const oauthId = await fetchOAuthId(provider, code, `${req.nextUrl.origin}/api/oauth/${provider}/callback`);
-    to = Number(linkTo) > 0 ? await link(provider, oauthId, Number(linkTo)) : await signIn(provider, oauthId);
+    const profile = await fetchOAuthProfile(provider, code, `${req.nextUrl.origin}/api/oauth/${provider}/callback`);
+    to = Number(linkTo) > 0 ? await link(provider, profile, Number(linkTo)) : await signIn(provider, profile.id);
   } catch (e) {
     console.error(e);
     to = `${back}?loi=that-bai`;

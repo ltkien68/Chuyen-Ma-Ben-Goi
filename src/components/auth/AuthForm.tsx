@@ -30,7 +30,8 @@ export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
       {isRegister && (
         <div>
           <label htmlFor="name" className={label}>Tên hiển thị</label>
-          <input id="name" name="name" required minLength={2} maxLength={40} autoComplete="nickname" defaultValue={state.name} className={field} />
+          <input id="name" name="name" minLength={2} maxLength={40} autoComplete="nickname" defaultValue={state.name} className={field} />
+          <p className={hint}>Không bắt buộc. Bỏ trống thì dùng tên đăng nhập.</p>
         </div>
       )}
       <div>

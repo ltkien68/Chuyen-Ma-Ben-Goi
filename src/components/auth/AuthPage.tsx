@@ -15,7 +15,7 @@ const OAUTH_ERRORS: Record<string, string> = {
 export default async function AuthPage({ mode, error }: { mode: "dang-nhap" | "dang-ky"; error?: string }) {
   if (await readUser()) redirect("/");
   const isRegister = mode === "dang-ky";
-  const providers = isRegister ? [] : enabledProviders(); // Google / Facebook chỉ để đăng nhập, không để đăng ký
+  const providers = isRegister ? [] : enabledProviders(); // Google chỉ để đăng nhập, không để đăng ký
   return (
     <div className="site-container grid place-items-center py-16">
       <div className="w-full max-w-sm rounded-xl border border-tide bg-abyss p-6">

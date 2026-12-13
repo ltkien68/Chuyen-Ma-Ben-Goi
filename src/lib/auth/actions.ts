@@ -14,9 +14,10 @@ const USERNAME = /^[a-z0-9._]{3,30}$/;
 
 export async function register(_: AuthState, fd: FormData): Promise<AuthState> {
   const username = text(fd, "username").toLowerCase();
-  const name = text(fd, "name");
+  const typedName = text(fd, "name");
+  const name = typedName || username; // bỏ trống: tạm dùng tên đăng nhập, liên kết Google sẽ thay bằng tên Google
   const password = String(fd.get("password") ?? "");
-  const keep = { username, name };
+  const keep = { username, name: typedName };
 
   if (!USERNAME.test(username)) return { ...keep, error: "Tên đăng nhập cần 3 đến 30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới." };
   if (name.length < 2 || name.length > 40) return { ...keep, error: "Tên hiển thị cần từ 2 đến 40 ký tự." };

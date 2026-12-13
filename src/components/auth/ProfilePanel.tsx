@@ -57,7 +57,7 @@ function PasswordForm({ needsCurrent, onSaved }: { needsCurrent: boolean; onSave
           <input id="current" name="current" type="password" required maxLength={128} autoComplete="current-password" className={field} />
         </div>
       ) : (
-        <p className={hint}>Bạn vừa đăng nhập bằng Google hoặc Facebook nên đặt mật khẩu mới được ngay, không cần mật khẩu cũ.</p>
+        <p className={hint}>Bạn vừa đăng nhập bằng Google nên đặt mật khẩu mới được ngay, không cần mật khẩu cũ.</p>
       )}
       <div>
         <label htmlFor="password" className={label}>Mật khẩu mới</label>
