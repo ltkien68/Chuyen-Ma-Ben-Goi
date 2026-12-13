@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AuthForm from "./AuthForm";
+import GoogleWord from "./GoogleWord";
 import { btnGhost } from "@/components/admin/ui";
 import { enabledProviders, providerLabel } from "@/lib/auth/oauth";
 import { readUser } from "@/lib/auth/session";
@@ -31,7 +32,8 @@ export default async function AuthPage({ mode, error }: { mode: "dang-nhap" | "d
             {providers.map((p) => (
               // Thẻ <a> thường, không dùng <Link>: đây là route chuyển hướng, không được tải trước.
               <a key={p} href={`/api/oauth/${p}`} className={`${btnGhost} block w-full text-center`}>
-                Tiếp tục với {providerLabel(p)}
+                {/* Bọc trong một span: nút là flex nên khoảng trắng giữa hai phần tử con sẽ mất */}
+                <span>Tiếp tục với {p === "google" ? <GoogleWord /> : providerLabel(p)}</span>
               </a>
             ))}
             <p className="text-center text-xs text-fog">hoặc dùng mật khẩu</p>

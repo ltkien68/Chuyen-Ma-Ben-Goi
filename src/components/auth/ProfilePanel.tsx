@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui"
 import { changePassword, getProfile, removeAvatar, setTag, unlinkAccount, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
 import { TAG_AT } from "@/lib/tags";
 import Avatar from "./Avatar";
+import GoogleWord from "./GoogleWord";
 import StreakCalendar from "./StreakCalendar";
 import TagBadge from "./TagBadge";
 
@@ -157,7 +158,7 @@ function LinksCard({ profile, error, onSaved }: { profile: Profile; error?: stri
       {profile.links.map((l) => (
         <div key={l.provider} className="flex items-center justify-between gap-3 rounded-lg border border-tide px-3 py-2 text-sm">
           <span>
-            <span className="font-medium">{l.label}</span>
+            <span className="font-medium">{l.provider === "google" ? <GoogleWord /> : l.label}</span>
             <span className="block text-xs text-fog">{l.linked ? "Đã liên kết" : "Chưa liên kết"}</span>
           </span>
           {l.linked ? (
