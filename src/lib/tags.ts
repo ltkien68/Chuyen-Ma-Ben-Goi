@@ -9,7 +9,7 @@ const TAG_NAMES: Record<string, string> = {
   "kinh-di-dan-gian": "Người giữ truyền thuyết",
   "ky-an": "Thám tử cõi âm",
   "tam-linh-lang-que": "Người làng bên kia",
-  "truyen-ma-thoi-xua": "Sử gia cõi âm",
+  "truyen-ma-thoi-xua": "Sứ gia cõi âm",
   "hai-huoc": "Ma cười",
 };
 
