@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import CoverCropper from "@/components/admin/CoverCropper";
 import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui";
 import { changePassword, getProfile, removeAvatar, setTag, unlinkAccount, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
-import { TAG_AT } from "@/lib/tags";
+import { badgeOf, TIERS } from "@/lib/tags";
 import Avatar from "./Avatar";
 import GoogleWord from "./GoogleWord";
 import StreakCalendar from "./StreakCalendar";
@@ -99,7 +99,7 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
         <div>
           <p className="flex flex-wrap items-center gap-2 font-semibold">
             <span className="truncate">{profile.name}</span>
-            {shownTag(profile) && <TagBadge tag={shownTag(profile)!} />}
+            {shownBadge(profile) && <TagBadge badge={shownBadge(profile)!} />}
           </p>
           <p className="truncate text-sm text-fog">{profile.login}</p>
         </div>
@@ -181,7 +181,10 @@ function LinksCard({ profile, error, onSaved }: { profile: Profile; error?: stri
   );
 }
 
-const shownTag = (p: Profile) =>p.tags.find((t) => t.genreId === p.tagGenreId)?.tag;
+const shownBadge = (p: Profile) => {
+  const t = p.tags.find((t) => t.genreId === p.tagGenreId);
+  return t ? badgeOf(t.names, t.level) : null;
+};
 
 function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   const [state, setState] = useState<ProfileState>({});
@@ -192,37 +195,52 @@ function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void 
       setState(r);
       if (r.ok) onSaved();
     });
-  const option = "flex items-center gap-3 rounded-lg border border-tide px-3 py-2 text-sm";
+  const option = "flex items-center gap-3 px-3 py-2 text-sm";
 
   return (
     <fieldset className={`${card} space-y-4`} disabled={pending} aria-labelledby="danh-hieu">
       <div>
         <h2 id="danh-hieu" className="font-semibold">Danh hiệu</h2>
-        <p className={hint}>Đọc {TAG_AT} chương của một thể loại để mở khóa danh hiệu. Danh hiệu được chọn hiện cạnh tên bạn ở trang này và bảng xếp hạng.</p>
+        <p className={hint}>
+          Đọc {TIERS.join(", ")} chương của một thể loại để lên từng mốc danh hiệu. Thể loại được chọn sẽ hiện danh hiệu cao nhất của nó cạnh tên bạn ở trang này và bảng xếp hạng.
+        </p>
       </div>
       <div className="space-y-2">
-        <label className={`${option} cursor-pointer`}>
+        <label className={`${option} cursor-pointer rounded-lg border border-tide`}>
           <input type="radio" name="tag" checked={profile.tagGenreId === null} onChange={() => pick(null)} className="accent-wisp" />
           Không hiện danh hiệu
         </label>
         {profile.tags.map((t) => (
-          <label key={t.genreId} className={`${option} ${t.unlocked ? "cursor-pointer" : "opacity-60"}`}>
-            <input
-              type="radio"
-              name="tag"
-              disabled={!t.unlocked}
-              checked={profile.tagGenreId === t.genreId}
-              onChange={() => pick(t.genreId)}
-              className="accent-wisp"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="font-medium">{t.tag}</span>
-              <span className="block text-xs text-fog">{t.genre}</span>
-            </span>
-            <span className="shrink-0 text-xs tabular-nums text-fog">
-              {t.unlocked ? "Đã mở" : `${t.read}/${TAG_AT} chương`}
-            </span>
-          </label>
+          <div key={t.genreId} className="rounded-lg border border-tide">
+            <label className={`${option} ${t.level ? "cursor-pointer" : ""}`}>
+              <input
+                type="radio"
+                name="tag"
+                disabled={!t.level}
+                checked={profile.tagGenreId === t.genreId}
+                onChange={() => pick(t.genreId)}
+                className="accent-wisp"
+              />
+              <span className="min-w-0 flex-1 font-medium">{t.genre}</span>
+              <span className="shrink-0 text-xs tabular-nums text-fog">
+                {t.level < TIERS.length ? `${t.read}/${TIERS[t.level]} chương` : `${t.read} chương · cao nhất`}
+              </span>
+            </label>
+            {/* Cả năm mốc: đã đạt thì hiện đúng hiệu ứng, chưa đạt thì mờ kèm số chương cần đọc */}
+            <ul className="flex flex-wrap items-center gap-x-2 gap-y-2.5 px-3 pb-3">
+              {t.names.map((name, i) => (
+                <li key={name}>
+                  {i < t.level ? (
+                    <TagBadge badge={badgeOf(t.names, i + 1)!} />
+                  ) : (
+                    <span className="inline-block whitespace-nowrap rounded-full border border-dashed border-tide px-2 py-0.5 text-[11px] leading-tight text-fog">
+                      {name} · {TIERS[i]}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
       <Message state={state} />

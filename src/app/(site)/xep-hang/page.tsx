@@ -55,7 +55,7 @@ export default async function RankingPage({ searchParams }: Props) {
                   <Avatar name={r.name} url={r.avatar} className="size-10 text-base" />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="truncate font-medium">{r.name}</span>
-                    {r.tag && <TagBadge tag={r.tag} />}
+                    {r.tag && <TagBadge badge={r.tag} />}
                   </div>
                   {ky === "chuoi" ? (
                     <span className="inline-flex shrink-0 items-center gap-1 text-sm text-fog">

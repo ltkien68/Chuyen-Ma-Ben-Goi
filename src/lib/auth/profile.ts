@@ -99,7 +99,7 @@ export async function setTag(genreId: number | null): Promise<ProfileState> {
   if (genreId !== null) {
     if (!Number.isInteger(genreId)) return { error: "Tag không hợp lệ." };
     const tag = (await userTags(me.id)).find((t) => t.genreId === genreId);
-    if (!tag?.unlocked) return { error: "Bạn chưa mở khóa tag này." };
+    if (!tag?.level) return { error: "Bạn chưa mở khóa danh hiệu này." };
   }
   await prisma.user.update({ where: { id: me.id }, data: { tagGenreId: genreId } });
   return { ok: genreId === null ? "Đã ẩn tag." : "Đã đổi tag hiển thị." };

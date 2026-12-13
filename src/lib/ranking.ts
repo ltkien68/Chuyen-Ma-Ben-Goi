@@ -1,30 +1,37 @@
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { TAG_AT, tagName } from "./tags";
+import { badgeOf, levelOf, tagNames, type Badge } from "./tags";
 import { addDays, currentStreak, vnDay, type Streak } from "./streak";
 
-export type GenreTag = { genreId: number; genre: string; tag: string; read: number; unlocked: boolean };
+export type GenreTag = { genreId: number; genre: string; names: string[]; read: number; level: number };
 
-/** Tiến độ tag của một người: mọi thể loại, kèm số chương đã đọc. */
+/** Số chương (khác nhau) mỗi người đã đọc ở từng thể loại, khóa là "userId:genreId". */
+async function readByGenre(userIds: number[]) {
+  if (userIds.length === 0) return new Map<string, number>();
+  // _GenreToStory là bảng nối Prisma tự tạo: A = Genre.id, B = Story.id.
+  const rows = await prisma.$queryRaw<{ userId: number; genreId: number; n: number }[]>`
+    SELECT cr."userId", gs."A" AS "genreId", COUNT(*)::int AS n
+    FROM "ChapterRead" cr
+    JOIN "Chapter" c ON c.id = cr."chapterId"
+    JOIN "_GenreToStory" gs ON gs."B" = c."storyId"
+    WHERE cr."userId" IN (${Prisma.join(userIds)})
+    GROUP BY cr."userId", gs."A"`;
+  return new Map(rows.map((r) => [`${r.userId}:${r.genreId}`, r.n]));
+}
+
+/** Tiến độ danh hiệu của một người: mọi thể loại, kèm số chương đã đọc và mốc đã đạt. */
 export async function userTags(userId: number): Promise<GenreTag[]> {
-  const [genres, counts] = await Promise.all([
+  const [genres, read] = await Promise.all([
     prisma.genre.findMany({ orderBy: { name: "asc" }, select: { id: true, slug: true, name: true } }),
-    // _GenreToStory là bảng nối Prisma tự tạo: A = Genre.id, B = Story.id.
-    prisma.$queryRaw<{ genreId: number; n: number }[]>`
-      SELECT gs."A" AS "genreId", COUNT(*)::int AS n
-      FROM "ChapterRead" cr
-      JOIN "Chapter" c ON c.id = cr."chapterId"
-      JOIN "_GenreToStory" gs ON gs."B" = c."storyId"
-      WHERE cr."userId" = ${userId}
-      GROUP BY gs."A"`,
+    readByGenre([userId]),
   ]);
-  const read = new Map(counts.map((c) => [c.genreId, c.n]));
   return genres.map((g) => {
-    const n = read.get(g.id) ?? 0;
-    return { genreId: g.id, genre: g.name, tag: tagName(g), read: n, unlocked: n >= TAG_AT };
+    const n = read.get(`${userId}:${g.id}`) ?? 0;
+    return { genreId: g.id, genre: g.name, names: tagNames(g), read: n, level: levelOf(n) };
   });
 }
 
-export type Ranked = { rank: number; name: string; avatar: string | null; tag: string | null; value: number };
+export type Ranked = { rank: number; name: string; avatar: string | null; tag: Badge | null; value: number };
 
 /** Top 10 người đọc nhiều chương nhất, mọi thời gian. */
 export async function topReaders(): Promise<Ranked[]> {
@@ -54,14 +61,21 @@ export async function topStreaks(): Promise<Ranked[]> {
 
 // Gắn tên, ảnh, danh hiệu cho các dòng đã xếp sẵn thứ tự.
 async function withUsers(rows: { userId: number; value: number }[]): Promise<Ranked[]> {
-  const users = await prisma.user.findMany({
-    where: { id: { in: rows.map((r) => r.userId) } },
-    select: { id: true, name: true, avatarUrl: true, tagGenre: { select: { slug: true, name: true } } },
-  });
+  const ids = rows.map((r) => r.userId);
+  const [users, read] = await Promise.all([
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, avatarUrl: true, tagGenre: { select: { id: true, slug: true, name: true } } },
+    }),
+    readByGenre(ids),
+  ]);
   const byId = new Map(users.map((u) => [u.id, u]));
   return rows.flatMap((r, i) => {
     const u = byId.get(r.userId);
-    return u ? [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag: u.tagGenre && tagName(u.tagGenre), value: r.value }] : [];
+    if (!u) return [];
+    const g = u.tagGenre;
+    const tag = g && badgeOf(tagNames(g), levelOf(read.get(`${u.id}:${g.id}`) ?? 0));
+    return [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag, value: r.value }];
   });
 }
 

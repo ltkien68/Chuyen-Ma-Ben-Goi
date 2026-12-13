@@ -106,6 +106,103 @@ body {
    Dùng animation khi mount vì <ViewTransition> không kích hoạt được ở nhóm trang (reader). */
 .chapter-in { animation: 260ms var(--ease-out) both vt-in; }
 
+/* Huy hiệu danh hiệu: --rank là màu của thể loại, .rank-1 … .rank-5 là năm mốc.
+   1 viền mờ · 2 nền đậm + ✦ · 3 quầng sáng thở · 4 vệt sáng lướt qua · 5 viền vàng chạy vòng, chữ ánh kim, sao lấp lánh. */
+.rank {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--rank) 40%, transparent);
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--rank);
+  background: color-mix(in srgb, var(--rank) 10%, transparent);
+}
+.rank-2 {
+  border-color: var(--rank);
+  background: color-mix(in srgb, var(--rank) 20%, transparent);
+  font-weight: 600;
+}
+.rank-3 {
+  border-color: var(--rank);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rank) 34%, transparent), color-mix(in srgb, var(--rank) 12%, transparent));
+  font-weight: 600;
+  animation: rank-breathe 2.6s ease-in-out infinite;
+}
+.rank-4 {
+  overflow: hidden;
+  border-color: var(--rank);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rank) 45%, transparent), color-mix(in srgb, var(--rank) 18%, transparent));
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 0 6px var(--rank);
+  animation: rank-breathe 2.2s ease-in-out infinite;
+}
+.rank-4::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  translate: -100% 0;
+  animation: rank-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.rank-5 {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(color-mix(in srgb, var(--rank) 24%, #0a0f1e), color-mix(in srgb, var(--rank) 24%, #0a0f1e)) padding-box,
+    linear-gradient(90deg, #fde68a, var(--rank), #fff7d6, #f59e0b, #fde68a) border-box;
+  background-size: 100% 100%, 300% 100%;
+  font-weight: 700;
+  animation: rank-flow 3s linear infinite, rank-royal 2s ease-in-out infinite;
+}
+.rank-5 .rank-name {
+  background: linear-gradient(90deg, #fde68a, #fff, var(--rank), #fbbf24, #fde68a);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rank-shine 3s linear infinite;
+}
+.rank-5 .rank-mark { color: #fde68a; }
+/* Hai đốm sao ở hai góc */
+.rank-5::before,
+.rank-5::after {
+  content: "✦";
+  position: absolute;
+  font-size: 8px;
+  color: #fff7d6;
+  pointer-events: none;
+  animation: rank-twinkle 1.6s ease-in-out infinite;
+}
+.rank-5::before { top: -6px; right: 6px; }
+.rank-5::after { bottom: -6px; left: 8px; animation-delay: 0.8s; }
+
+@keyframes rank-breathe {
+  0%, 100% { box-shadow: 0 0 3px color-mix(in srgb, var(--rank) 45%, transparent); }
+  50% { box-shadow: 0 0 11px color-mix(in srgb, var(--rank) 85%, transparent); }
+}
+@keyframes rank-sweep {
+  0%, 30% { translate: -100% 0; }
+  75%, 100% { translate: 100% 0; }
+}
+@keyframes rank-flow { to { background-position: 0 0, -300% 0; } }
+@keyframes rank-shine { to { background-position: -300% 0; } }
+@keyframes rank-royal {
+  0%, 100% { box-shadow: 0 0 6px #f59e0b99, 0 0 2px var(--rank); }
+  50% { box-shadow: 0 0 14px #fbbf24cc, 0 0 22px color-mix(in srgb, var(--rank) 70%, transparent); }
+}
+@keyframes rank-twinkle {
+  0%, 100% { opacity: 0; scale: 0.4; }
+  50% { opacity: 1; scale: 1.2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
