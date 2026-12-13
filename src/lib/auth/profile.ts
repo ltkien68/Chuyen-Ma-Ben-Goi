@@ -6,7 +6,7 @@ import { uploadToCloudinary } from "@/lib/admin/cloudinary";
 import { hashPassword, verifyPassword } from "./password";
 import { currentUser, setAccess, startUserSession, toSession } from "./session";
 
-export type Profile = { name: string; email: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[] };
+export type Profile = { name: string; email: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[]; hasPassword: boolean };
 export type ProfileState = { error?: string; ok?: string };
 
 const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoảng 20–60 KB
@@ -16,11 +16,11 @@ export async function getProfile(): Promise<Profile | null> {
   const me = await currentUser();
   if (!me) return null;
   const [u, tags, days] = await Promise.all([
-    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true, tagGenreId: true } }),
+    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, email: true, avatarUrl: true, tagGenreId: true, passwordHash: true } }),
     userTags(me.id),
     userReadDays(me.id),
   ]);
-  return u && { name: u.name, email: u.email, avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days };
+  return u && { name: u.name, email: u.email, avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days, hasPassword: u.passwordHash.startsWith("scrypt$") };
 }
 
 // Lưu thay đổi rồi ký lại access token, để header thấy tên / ảnh mới ngay.

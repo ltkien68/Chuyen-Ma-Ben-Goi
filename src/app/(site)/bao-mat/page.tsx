@@ -18,14 +18,14 @@ const MEASURES = [
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Chính sách bảo mật" updated="09/12/2026">
+    <LegalPage title="Chính sách bảo mật" updated="13/12/2026">
       <p className="text-sm leading-relaxed text-bone/85">
         Chính sách này nêu dữ liệu Trang lưu giữ và các biện pháp Trang dùng để bảo vệ dữ liệu đó.
       </p>
 
       <Section title="1. Dữ liệu được lưu">
         <p>
-          Khi đăng ký và sử dụng, Trang lưu email, tên hiển thị, mật khẩu ở dạng đã băm, ảnh đại diện nếu có, tiến độ đọc, đánh giá, bài đăng và bình luận của người dùng. Trang không yêu cầu số điện thoại hay giấy tờ tùy thân.
+          Khi đăng ký và sử dụng, Trang lưu email, tên hiển thị, mật khẩu ở dạng đã băm, ảnh đại diện nếu có, tiến độ đọc, đánh giá, bài đăng và bình luận của người dùng. Trang không yêu cầu số điện thoại hay giấy tờ tùy thân. Nếu đăng nhập bằng Google hoặc Facebook, Trang chỉ nhận email và tên hiển thị từ dịch vụ đó, không nhận mật khẩu.
         </p>
       </Section>
 

@@ -38,8 +38,11 @@ export async function login(_: AuthState, fd: FormData): Promise<AuthState> {
   const password = String(fd.get("password") ?? "");
   const user = await prisma.user.findUnique({ where: { email } });
   // Không có tài khoản vẫn băm một lần, để không đoán được email nào đã đăng ký qua thời gian trả lời.
-  const ok = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
-  if (!user || !ok) return { email, error: "Email hoặc mật khẩu không đúng." };
+  // Tài khoản Google / Facebook không có hash scrypt: cũng băm giả để thời gian trả lời như nhau.
+  const stored = user?.passwordHash.startsWith("scrypt$") ? user.passwordHash : await dummyHash();
+  const ok = await verifyPassword(password, stored);
+  // Phải xét cả loại tài khoản: hash giả cũng khớp nếu ai gõ đúng chuỗi dùng để tạo nó.
+  if (!user || !user.passwordHash.startsWith("scrypt$") || !ok) return { email, error: "Email hoặc mật khẩu không đúng." };
 
   await startUserSession(toSession(user));
   redirect("/");

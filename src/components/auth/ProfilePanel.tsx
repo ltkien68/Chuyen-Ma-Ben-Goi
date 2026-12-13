@@ -204,7 +204,7 @@ export default function ProfilePanel() {
       <StreakCalendar days={profile.days} className={card} />
       <TagsCard profile={profile} onSaved={() => load()} />
       <NameForm name={profile.name} onSaved={saved} />
-      <PasswordForm />
+      {profile.hasPassword && <PasswordForm />}
     </div>
   );
 }
