@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import CoverCropper from "@/components/admin/CoverCropper";
 import { btnGhost, btnPrimary, field, hint, label } from "@/components/admin/ui";
 import { changePassword, getProfile, removeAvatar, setTag, unlinkAccount, updateName, uploadAvatar, type Profile, type ProfileState } from "@/lib/auth/profile";
-import { badgeOf, TIERS } from "@/lib/tags";
+import { badgeOf, shownLevel, TIERS } from "@/lib/tags";
 import Avatar from "./Avatar";
 import GoogleWord from "./GoogleWord";
 import StreakCalendar from "./StreakCalendar";
@@ -183,15 +183,15 @@ function LinksCard({ profile, error, onSaved }: { profile: Profile; error?: stri
 
 const shownBadge = (p: Profile) => {
   const t = p.tags.find((t) => t.genreId === p.tagGenreId);
-  return t ? badgeOf(t.names, t.level) : null;
+  return t ? badgeOf(t.names, shownLevel(t.level, p.tagTier)) : null;
 };
 
 function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
   const [state, setState] = useState<ProfileState>({});
   const [pending, start] = useTransition();
-  const pick = (id: number | null) =>
+  const pick = (id: number | null, tier: number | null = null) =>
     start(async () => {
-      const r = await setTag(id);
+      const r = await setTag(id, tier);
       setState(r);
       if (r.ok) onSaved();
     });
@@ -199,12 +199,7 @@ function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void 
 
   return (
     <fieldset className={`${card} space-y-4`} disabled={pending} aria-labelledby="danh-hieu">
-      <div>
-        <h2 id="danh-hieu" className="font-semibold">Danh hiệu</h2>
-        <p className={hint}>
-          Đọc {TIERS.join(", ")} chương của một thể loại để lên từng mốc danh hiệu. Thể loại được chọn sẽ hiện danh hiệu cao nhất của nó cạnh tên bạn ở trang này và bảng xếp hạng.
-        </p>
-      </div>
+      <h2 id="danh-hieu" className="font-semibold">Danh hiệu</h2>
       <div className="space-y-2">
         <label className={`${option} cursor-pointer rounded-lg border border-tide`}>
           <input type="radio" name="tag" checked={profile.tagGenreId === null} onChange={() => pick(null)} className="accent-wisp" />
@@ -226,12 +221,20 @@ function TagsCard({ profile, onSaved }: { profile: Profile; onSaved: () => void 
                 {t.level < TIERS.length ? `${t.read}/${TIERS[t.level]} chương` : `${t.read} chương · cao nhất`}
               </span>
             </label>
-            {/* Cả năm mốc: đã đạt thì hiện đúng hiệu ứng, chưa đạt thì mờ kèm số chương cần đọc */}
+            {/* Cả năm mốc: đã đạt thì bấm để chọn hiện bậc đó, chưa đạt thì mờ kèm số chương cần đọc */}
             <ul className="flex flex-wrap items-center gap-x-2 gap-y-2.5 px-3 pb-3">
               {t.names.map((name, i) => (
                 <li key={name}>
                   {i < t.level ? (
-                    <TagBadge badge={badgeOf(t.names, i + 1)!} />
+                    // Bấm bậc cao nhất thì lưu null, để lên bậc mới là tự đổi theo.
+                    <button
+                      type="button"
+                      aria-pressed={profile.tagGenreId === t.genreId && shownLevel(t.level, profile.tagTier) === i + 1}
+                      onClick={() => pick(t.genreId, i + 1 === t.level ? null : i + 1)}
+                      className="press flex cursor-pointer rounded-full p-0.5 ring-wisp ring-offset-2 ring-offset-abyss aria-pressed:ring-2"
+                    >
+                      <TagBadge badge={badgeOf(t.names, i + 1)!} />
+                    </button>
                   ) : (
                     <span className="inline-block whitespace-nowrap rounded-full border border-dashed border-tide px-2 py-0.5 text-[11px] leading-tight text-fog">
                       {name} · {TIERS[i]}

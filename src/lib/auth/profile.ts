@@ -8,7 +8,7 @@ import { hashPassword, verifyPassword } from "./password";
 import { clearOAuthProof, currentUser, hasOAuthProof, setAccess, startUserSession, toSession } from "./session";
 
 export type LinkedAccount = { provider: Provider; label: string; linked: boolean };
-export type Profile = { name: string; login: string; avatar: string | null; tagGenreId: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[]; links: LinkedAccount[]; needsCurrent: boolean };
+export type Profile = { name: string; login: string; avatar: string | null; tagGenreId: number | null; tagTier: number | null; tags: GenreTag[]; days: { day: string; chapters: number }[]; links: LinkedAccount[]; needsCurrent: boolean };
 export type ProfileState = { error?: string; ok?: string };
 
 const MAX_AVATAR_BYTES = 500_000; // ảnh đã cắt 400x400 WebP chỉ khoảng 20–60 KB
@@ -18,7 +18,7 @@ export async function getProfile(): Promise<Profile | null> {
   const me = await currentUser();
   if (!me) return null;
   const [u, tags, days, proof] = await Promise.all([
-    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, username: true, email: true, avatarUrl: true, tagGenreId: true, googleId: true } }),
+    prisma.user.findUnique({ where: { id: me.id }, select: { name: true, username: true, email: true, avatarUrl: true, tagGenreId: true, tagTier: true, googleId: true } }),
     userTags(me.id),
     userReadDays(me.id),
     hasOAuthProof(me.id),
@@ -26,7 +26,7 @@ export async function getProfile(): Promise<Profile | null> {
   if (!u) return null;
   // Chỉ gửi xuống trình duyệt là đã liên kết hay chưa, không gửi mã của Google.
   const links = enabledProviders().map((p) => ({ provider: p, label: providerLabel(p), linked: Boolean(u[providerColumn(p)]) }));
-  return { name: u.name, login: u.username ?? u.email ?? "", avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tags, days, links, needsCurrent: !proof };
+  return { name: u.name, login: u.username ?? u.email ?? "", avatar: u.avatarUrl, tagGenreId: u.tagGenreId, tagTier: u.tagTier, tags, days, links, needsCurrent: !proof };
 }
 
 export async function unlinkAccount(provider: string): Promise<ProfileState> {
@@ -92,15 +92,16 @@ export async function removeAvatar(): Promise<void> {
   if (me) await saveUser(me.id, { avatarUrl: null });
 }
 
-/** Chọn tag hiển thị (null = ẩn). Chỉ nhận tag đã mở khóa. */
-export async function setTag(genreId: number | null): Promise<ProfileState> {
+/** Chọn danh hiệu hiển thị (genreId null = ẩn; tier null = theo bậc cao nhất). Chỉ nhận bậc đã mở khóa. */
+export async function setTag(genreId: number | null, tier: number | null = null): Promise<ProfileState> {
   const me = await currentUser();
   if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
   if (genreId !== null) {
-    if (!Number.isInteger(genreId)) return { error: "Tag không hợp lệ." };
+    if (!Number.isInteger(genreId)) return { error: "Danh hiệu không hợp lệ." };
     const tag = (await userTags(me.id)).find((t) => t.genreId === genreId);
     if (!tag?.level) return { error: "Bạn chưa mở khóa danh hiệu này." };
+    if (tier !== null && !(Number.isInteger(tier) && tier >= 1 && tier <= tag.level)) return { error: "Bạn chưa mở khóa bậc này." };
   }
-  await prisma.user.update({ where: { id: me.id }, data: { tagGenreId: genreId } });
-  return { ok: genreId === null ? "Đã ẩn tag." : "Đã đổi tag hiển thị." };
+  await prisma.user.update({ where: { id: me.id }, data: { tagGenreId: genreId, tagTier: genreId === null ? null : tier } });
+  return { ok: genreId === null ? "Đã ẩn danh hiệu." : "Đã đổi danh hiệu hiển thị." };
 }

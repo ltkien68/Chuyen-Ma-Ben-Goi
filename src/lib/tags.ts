@@ -27,6 +27,9 @@ export const tagNames = (g: { slug: string; name: string }) =>
 /** Số mốc đã đạt: 0 là chưa có danh hiệu, TIERS.length là cao nhất. */
 export const levelOf = (read: number) => TIERS.filter((t) => read >= t).length;
 
+/** Bậc đem hiện: bậc người dùng chọn, không vượt bậc đã đạt; chưa chọn (null) thì là bậc cao nhất. */
+export const shownLevel = (level: number, chosen: number | null) => Math.min(chosen ?? level, level);
+
 /** `base` là tên mốc đầu, dùng để chọn màu của thể loại. */
 export type Badge = { name: string; base: string; level: number };
 

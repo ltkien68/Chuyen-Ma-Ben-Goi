@@ -62,6 +62,7 @@ model User {
   passwordHash  String // scrypt, xem src/lib/auth/password.ts
   avatarUrl     String? // Cloudinary; trống thì hiện chữ cái đầu của tên
   tagGenreId    Int? // tag đang hiện (theo thể loại), null = ẩn. Xem src/lib/tags.ts
+  tagTier       Int? // bậc danh hiệu người dùng chọn hiện (1..5), null = luôn hiện bậc cao nhất đã đạt
   createdAt     DateTime          @default(now())
   refreshTokens RefreshToken[]
   reading       ReadingProgress[]

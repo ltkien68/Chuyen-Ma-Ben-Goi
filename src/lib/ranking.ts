@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
-import { badgeOf, levelOf, tagNames, type Badge } from "./tags";
+import { badgeOf, levelOf, shownLevel, tagNames, type Badge } from "./tags";
 import { addDays, currentStreak, vnDay, type Streak } from "./streak";
 
 export type GenreTag = { genreId: number; genre: string; names: string[]; read: number; level: number };
@@ -65,7 +65,7 @@ async function withUsers(rows: { userId: number; value: number }[]): Promise<Ran
   const [users, read] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: ids } },
-      select: { id: true, name: true, avatarUrl: true, tagGenre: { select: { id: true, slug: true, name: true } } },
+      select: { id: true, name: true, avatarUrl: true, tagTier: true, tagGenre:{ select: { id: true, slug: true, name: true } } },
     }),
     readByGenre(ids),
   ]);
@@ -74,7 +74,7 @@ async function withUsers(rows: { userId: number; value: number }[]): Promise<Ran
     const u = byId.get(r.userId);
     if (!u) return [];
     const g = u.tagGenre;
-    const tag = g && badgeOf(tagNames(g), levelOf(read.get(`${u.id}:${g.id}`) ?? 0));
+    const tag = g && badgeOf(tagNames(g), shownLevel(levelOf(read.get(`${u.id}:${g.id}`) ?? 0), u.tagTier));
     return [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag, value: r.value }];
   });
 }
