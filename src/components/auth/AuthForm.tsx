@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { login, register, type AuthState } from "@/lib/auth/actions";
-import { btnPrimary, field, hint, label } from "@/components/admin/ui";
+import { btnPrimary, field, label } from "@/components/admin/ui";
 
 export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
   const isRegister = mode === "dang-ky";
+  // Dấu sao chỉ để nhìn: trình đọc màn hình đã biết ô bắt buộc qua thuộc tính `required`.
+  const star = isRegister && <span aria-hidden className="text-ember"> *</span>;
   const [state, action, pending] = useActionState<AuthState, FormData>(isRegister ? register : login, {});
 
   return (
     <form action={action} className="space-y-5">
       <div>
-        <label htmlFor="username" className={label}>{isRegister ? "Tên đăng nhập" : "Tên đăng nhập hoặc email"}</label>
+        <label htmlFor="username" className={label}>{isRegister ? "Tên đăng nhập" : "Tên đăng nhập hoặc email"}{star}</label>
         <input
           id="username"
           name="username"
@@ -25,17 +27,14 @@ export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
           defaultValue={state.username}
           className={field}
         />
-        {isRegister && <p className={hint}>5 đến 30 ký tự, có cả chữ thường và số. Không hoa, không dấu, không cách, không ký tự đặc biệt.</p>}
       </div>
       {isRegister && (
         <div>
           <label htmlFor="name" className={label}>Tên hiển thị</label>
-          <input id="name" name="name" minLength={2} maxLength={40} autoComplete="nickname" defaultValue={state.name} className={field} />
-          <p className={hint}>Không bắt buộc. Bỏ trống thì dùng tên đăng nhập.</p>
-        </div>
+          <input id="name" name="name" minLength={2} maxLength={40} autoComplete="nickname" defaultValue={state.name} className={field} />        </div>
       )}
       <div>
-        <label htmlFor="password" className={label}>Mật khẩu</label>
+        <label htmlFor="password" className={label}>Mật khẩu{star}</label>
         <input
           id="password"
           name="password"
@@ -45,12 +44,10 @@ export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
           maxLength={128}
           autoComplete={isRegister ? "new-password" : "current-password"}
           className={field}
-        />
-        {isRegister && <p className={hint}>Ít nhất 8 ký tự.</p>}
-      </div>
+        />      </div>
       {isRegister && (
         <div>
-          <label htmlFor="confirm" className={label}>Nhập lại mật khẩu</label>
+          <label htmlFor="confirm" className={label}>Nhập lại mật khẩu{star}</label>
           <input id="confirm" name="confirm" type="password" required maxLength={128} autoComplete="new-password" className={field} />
         </div>
       )}
