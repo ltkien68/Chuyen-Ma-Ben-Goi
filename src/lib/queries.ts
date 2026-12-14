@@ -56,22 +56,31 @@ export function getHot(take = 4) {
   return prisma.story.findMany({ orderBy: { views: "desc" }, take, select: cardSelect });
 }
 
-export function listStories({ sort = "moi-nhat", q, genre }: { sort?: StorySort; q?: string; genre?: string }) {
+const PER_PAGE = 16;
+
+/** Một trang truyện, kèm tổng số truyện khớp bộ lọc. Số trang ngoài khoảng được kéo về trang gần nhất. */
+export async function listStories({ sort = "moi-nhat", q, genre, page }: { sort?: StorySort; q?: string; genre?: string; page?: string }) {
   const orderBy =
     sort === "doc-nhieu"
       ? { views: "desc" as const }
       : sort === "do-dai"
         ? { chapters: { _count: "desc" as const } }
         : { createdAt: "desc" as const };
-  return prisma.story.findMany({
-    where: {
-      ...(q ? searchWhere(q) : {}),
-      ...(genre ? { genres: { some: { slug: genre } } } : {}),
-    },
-    orderBy,
-    take: 60, // shortcut: chưa phân trang, thêm cursor khi kho truyện > 60
+  const where = {
+    ...(q ? searchWhere(q) : {}),
+    ...(genre ? { genres: { some: { slug: genre } } } : {}),
+  };
+  const total = await prisma.story.count({ where });
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const current = Math.min(pages, Math.max(1, Math.floor(Number(page)) || 1));
+  const stories = await prisma.story.findMany({
+    where,
+    orderBy: [orderBy, { id: "desc" }], // bằng nhau thì vẫn đúng một thứ tự, không lặp truyện giữa hai trang
+    skip: (current - 1) * PER_PAGE,
+    take: PER_PAGE,
     select: cardSelect,
   });
+  return { stories, total, page: current, pages };
 }
 
 export function getStory(slug: string) {
