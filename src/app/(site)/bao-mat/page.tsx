@@ -25,7 +25,7 @@ export default function PrivacyPage() {
 
       <Section title="1. Dữ liệu được lưu">
         <p>
-          Khi đăng ký và sử dụng, Trang lưu tên đăng nhập (tài khoản tạo trước đây là email), tên hiển thị, mật khẩu ở dạng đã băm, ảnh đại diện nếu có, tiến độ đọc, đánh giá, bài đăng và bình luận của người dùng. Trang không yêu cầu số điện thoại hay giấy tờ tùy thân. Nếu liên kết với Google, Trang lưu mã định danh tài khoản do Google cấp, không lưu email hay mật khẩu Google. Nếu người dùng chưa tự đặt tên hiển thị hoặc ảnh đại diện thì Trang lấy tên và ảnh từ Google để dùng, người dùng đổi hoặc xóa được. Người dùng hủy liên kết được bất cứ lúc nào.
+          Khi đăng ký và sử dụng, Trang lưu tên đăng nhập (tài khoản tạo trước đây là email), tên hiển thị, mật khẩu ở dạng đã băm, ảnh đại diện nếu có, tiến độ đọc, đánh giá, bài đăng và bình luận của người dùng. Trang không yêu cầu số điện thoại hay giấy tờ tùy thân. Nếu đăng ký hoặc liên kết bằng Google, Trang lưu mã định danh tài khoản do Google cấp, không lưu email hay mật khẩu Google. Nếu người dùng chưa tự đặt tên hiển thị hoặc ảnh đại diện thì Trang lấy tên và ảnh từ Google để dùng, người dùng đổi hoặc xóa được. Người dùng có tên đăng nhập hủy liên kết được bất cứ lúc nào.
         </p>
       </Section>
 

@@ -33,6 +33,9 @@ export async function unlinkAccount(provider: string): Promise<ProfileState> {
   const me = await currentUser();
   if (!me) return { error: "Phiên đăng nhập đã hết. Hãy đăng nhập lại." };
   if (!isProvider(provider)) return { error: "Không hợp lệ." };
+  // Tài khoản đăng ký bằng Google không có tên đăng nhập: hủy liên kết là mất đường vào.
+  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { username: true, email: true } });
+  if (!u?.username && !u?.email) return { error: "Đây là cách đăng nhập duy nhất của tài khoản nên không hủy được." };
   await prisma.user.update({ where: { id: me.id }, data: { [providerColumn(provider)]: null } });
   return { ok: `Đã hủy liên kết ${providerLabel(provider)}.` };
 }

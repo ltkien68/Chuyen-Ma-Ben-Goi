@@ -1,18 +1,30 @@
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { uploadToCloudinary } from "@/lib/admin/cloudinary";
 import { byProvider, fetchOAuthProfile, isProvider, type OAuthProfile, type Provider } from "@/lib/auth/oauth";
+import { hashPassword } from "@/lib/auth/password";
 import { currentUser, setAccess, setOAuthProof, startUserSession, toSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 
-/** Đăng nhập vào tài khoản đã liên kết. Trả về đường dẫn sẽ chuyển tới. */
-async function signIn(provider: Provider, oauthId: string) {
-  const user = await prisma.user.findUnique({ where: byProvider(provider, oauthId) });
+/**
+  Đăng nhập vào tài khoản đã liên kết; `create` (đi từ trang đăng ký) thì chưa có sẽ tạo mới bằng tên và ảnh Google.
+  Trả về đường dẫn sẽ chuyển tới.
+*/
+async function signIn(provider: Provider, profile: OAuthProfile, create: boolean) {
+  let user = await prisma.user.findUnique({ where: byProvider(provider, profile.id) });
+  const isNew = !user && create;
+  if (isNew) {
+    const name = profile.name.trim().slice(0, 40) || "Người đọc";
+    // Không tên đăng nhập, mật khẩu là chuỗi ngẫu nhiên không ai biết: chỉ vào được bằng Google.
+    user = await prisma.user.create({ data: { name, passwordHash: await hashPassword(randomUUID()), ...byProvider(provider, profile.id) } });
+  }
   if (!user) return "/dang-nhap?loi=chua-lien-ket";
   await startUserSession(toSession(user));
   await setOAuthProof(user.id); // cho phép đặt lại mật khẩu trong 10 phút mà không cần mật khẩu cũ
+  if (isNew) await fillProfile(user.id, profile); // tên đã có, còn lại là chép ảnh
   return "/";
 }
 
@@ -62,7 +74,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   const [savedProvider, linkTo, savedState] = jar.get("oauth_state")?.value.split(".") ?? [];
   jar.delete({ name: "oauth_state", path: "/api/oauth" });
 
-  const back = Number(linkTo) > 0 ? "/tai-khoan" : "/dang-nhap";
+  const back = Number(linkTo) > 0 ? "/tai-khoan" : linkTo === "moi" ? "/dang-ky" : "/dang-nhap";
   const code = req.nextUrl.searchParams.get("code");
   if (!code) redirect(`${back}?loi=huy`); // bấm Hủy ở trang đồng ý
   if (savedProvider !== provider || !savedState || savedState !== req.nextUrl.searchParams.get("state")) redirect(`${back}?loi=het-han`);
@@ -70,7 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   let to: string;
   try {
     const profile = await fetchOAuthProfile(provider, code, `${req.nextUrl.origin}/api/oauth/${provider}/callback`);
-    to = Number(linkTo) > 0 ? await link(provider, profile, Number(linkTo)) : await signIn(provider, profile.id);
+    to = Number(linkTo) > 0 ? await link(provider, profile, Number(linkTo)) : await signIn(provider, profile, linkTo === "moi");
   } catch (e) {
     console.error(e);
     to = `${back}?loi=that-bai`;

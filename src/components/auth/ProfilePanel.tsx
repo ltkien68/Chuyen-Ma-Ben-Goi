@@ -101,7 +101,7 @@ function AvatarCard({ profile, onSaved }: { profile: Profile; onSaved: () => voi
             <span className="truncate">{profile.name}</span>
             {shownBadge(profile) && <TagBadge badge={shownBadge(profile)!} />}
           </p>
-          <p className="truncate text-sm text-fog">{profile.login}</p>
+          <p className="truncate text-sm text-fog">{profile.login || "Đăng nhập bằng Google"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
@@ -162,7 +162,8 @@ function LinksCard({ profile, error, onSaved }: { profile: Profile; error?: stri
             <span className="block text-xs text-fog">{l.linked ? "Đã liên kết" : "Chưa liên kết"}</span>
           </span>
           {l.linked ? (
-            <button
+            // Đăng ký bằng Google (không có tên đăng nhập) thì không cho hủy: sẽ mất đường vào.
+            profile.login && <button
               type="button"
               disabled={pending}
               onClick={() => start(async () => { setState(await unlinkAccount(l.provider)); onSaved(); })}
@@ -277,7 +278,8 @@ export default function ProfilePanel({ error }: { error?: string }) {
       <TagsCard profile={profile} onSaved={() => load()} />
       <NameForm name={profile.name} onSaved={saved} />
       {profile.links.length > 0 && <LinksCard profile={profile} error={error} onSaved={() => load()} />}
-      <PasswordForm needsCurrent={profile.needsCurrent} onSaved={() => load()} />
+      {/* Không có tên đăng nhập thì mật khẩu không dùng để đăng nhập được */}
+      {profile.login && <PasswordForm needsCurrent={profile.needsCurrent} onSaved={() => load()} />}
     </div>
   );
 }

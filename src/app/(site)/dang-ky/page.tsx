@@ -3,6 +3,6 @@ import AuthPage from "@/components/auth/AuthPage";
 
 export const metadata: Metadata = { title: "Đăng ký", robots: { index: false } };
 
-export default function Page() {
-  return <AuthPage mode="dang-ky" />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ loi?: string }> }) {
+  return <AuthPage mode="dang-ky" error={(await searchParams).loi} />;
 }
