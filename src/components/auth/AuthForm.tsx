@@ -25,7 +25,7 @@ export default function AuthForm({ mode }: { mode: "dang-nhap" | "dang-ky" }) {
           defaultValue={state.username}
           className={field}
         />
-        {isRegister && <p className={hint}>3 đến 30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.</p>}
+        {isRegister && <p className={hint}>5 đến 30 ký tự, có cả chữ thường và số. Không hoa, không dấu, không cách, không ký tự đặc biệt.</p>}
       </div>
       {isRegister && (
         <div>

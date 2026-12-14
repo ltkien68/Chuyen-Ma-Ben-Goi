@@ -9,17 +9,17 @@ import { clearOAuthProof, endUserSession, startUserSession, toSession } from "./
 export type AuthState = { error?: string; username?: string; name?: string };
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
-// Không cho dấu @ để không lẫn với email của tài khoản cũ khi đăng nhập.
-const USERNAME = /^[a-z0-9._]{3,30}$/;
+// Chỉ áp cho đăng ký mới; tên đã tạo theo quy tắc cũ vẫn đăng nhập được.
+const USERNAME = /^(?=.*[a-z])(?=.*[0-9])[a-z0-9]{5,30}$/;
 
 export async function register(_: AuthState, fd: FormData): Promise<AuthState> {
-  const username = text(fd, "username").toLowerCase();
+  const username = text(fd, "username"); // không tự hạ chữ hoa: gõ hoa thì báo lỗi
   const typedName = text(fd, "name");
   const name = typedName || username; // bỏ trống: tạm dùng tên đăng nhập, liên kết Google sẽ thay bằng tên Google
   const password = String(fd.get("password") ?? "");
   const keep = { username, name: typedName };
 
-  if (!USERNAME.test(username)) return { ...keep, error: "Tên đăng nhập cần 3 đến 30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới." };
+  if (!USERNAME.test(username)) return { ...keep, error: "Tên đăng nhập cần 5 đến 30 ký tự, có cả chữ thường và số, không dấu, không cách, không ký tự đặc biệt." };
   if (name.length < 2 || name.length > 40) return { ...keep, error: "Tên hiển thị cần từ 2 đến 40 ký tự." };
   if (password.length < 8 || password.length > 128) return { ...keep, error: "Mật khẩu cần từ 8 đến 128 ký tự." };
   if (password !== String(fd.get("confirm") ?? "")) return { ...keep, error: "Hai lần nhập mật khẩu không khớp." };
