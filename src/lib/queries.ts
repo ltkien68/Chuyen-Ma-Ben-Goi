@@ -56,7 +56,7 @@ export function getHot(take = 4) {
   return prisma.story.findMany({ orderBy: { views: "desc" }, take, select: cardSelect });
 }
 
-const PER_PAGE = 16;
+const PER_PAGE = 8;
 
 /** Một trang truyện, kèm tổng số truyện khớp bộ lọc. Số trang ngoài khoảng được kéo về trang gần nhất. */
 export async function listStories({ sort = "moi-nhat", q, genre, page }: { sort?: StorySort; q?: string; genre?: string; page?: string }) {
