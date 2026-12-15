@@ -10,9 +10,9 @@ const THEMES = {
 type Theme = keyof typeof THEMES;
 const SIZES = [16, 18, 20, 22, 24];
 
-/* Watermark chéo phủ màn đọc: ô SVG lặp lại, pointer-events-none nên không cản chạm, cuộn. */
+/* Watermark chéo trong khung nội dung truyện: ô SVG lặp lại (2 cột vừa khít khung 36rem), không cản chạm, cuộn. */
 const WATERMARK = `url("data:image/svg+xml,${encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200"><text x="130" y="100" text-anchor="middle" transform="rotate(-30 130 100)" font-family="sans-serif" font-size="18" font-weight="600" fill="#3b82f6" fill-opacity="0.12">Chuyện ma bên gối</text></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="288" height="200"><text x="144" y="100" text-anchor="middle" transform="rotate(-18 144 100)" font-family="sans-serif" font-size="28" font-weight="800" fill="#3b82f6" fill-opacity="0.1">Chuyện Ma Bên Gối</text></svg>',
 )}")`;
 
 /* Hướng vừa bấm: 1 = chương sau, -1 = chương trước, 0 = vào thẳng. Đặt lúc bấm, chương mới đọc khi mount. */
@@ -32,10 +32,11 @@ function ChapterBody({ size, children }: { size: number; children: React.ReactNo
       onCut={block}
       onContextMenu={block}
       onDragStart={block}
-      className="chapter-in mx-auto max-w-[36rem] select-none px-5 pb-40 pt-10 font-read leading-[1.8] [-webkit-touch-callout:none]"
+      className="chapter-in relative mx-auto max-w-[36rem] select-none px-5 pb-40 pt-10 font-read leading-[1.8] [-webkit-touch-callout:none]"
       style={{ fontSize: size, "--x": `${dir * 24}px` } as React.CSSProperties}
     >
       {children}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: WATERMARK }} />
     </article>
   );
 }
@@ -96,8 +97,6 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, chapt
       <ChapterBody key={chapterLabel} size={size}>
         {children}
       </ChapterBody>
-
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20" style={{ backgroundImage: WATERMARK }} />
 
       {/* <dialog> gốc: tự giữ focus, đóng bằng Esc; bấm ra nền (target là chính dialog) cũng đóng. */}
       <dialog
