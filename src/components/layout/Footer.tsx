@@ -4,7 +4,7 @@ import Link from "next/link";
 const SOCIALS = [
   {
     name: "Messenger",
-    href: "",
+    href: "https://www.facebook.com/profile.php?id=61597595131294&locale=vi_VN",
     path: "M12 2C6.5 2 2 6.2 2 11.4c0 2.9 1.4 5.5 3.7 7.2V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.5 0 10-4.2 10-9.3S17.5 2 12 2Zm1 12.5-2.5-2.7-4.8 2.7 5.3-5.6 2.6 2.7 4.7-2.7-5.3 5.6Z",
   },
   {
@@ -14,7 +14,7 @@ const SOCIALS = [
   },
   {
     name: "YouTube",
-    href: "",
+    href: "https://www.youtube.com/@chuyenmabengoi",
     path: "M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3Zm5 4v6l5-3-5-3Z",
   },
   {
