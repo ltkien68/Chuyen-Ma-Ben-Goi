@@ -9,7 +9,7 @@ const SOCIALS = [
   },
   {
     name: "Facebook",
-    href: "https://www.facebook.com/ltk6805",
+    href: "https://www.facebook.com/profile.php?id=61597595131294&locale=vi_VN",
     path: "M14 8h2V5h-2.5C11.2 5 10 6.4 10 8.6V10H8v3h2v6h3v-6h2.2l.4-3H13V8.8c0-.5.2-.8 1-.8Z",
   },
   {
