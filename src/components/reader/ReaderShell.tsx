@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const THEMES = {
   dem: { label: "Đêm", className: "bg-ink text-bone" },
@@ -9,6 +9,11 @@ const THEMES = {
 } as const;
 type Theme = keyof typeof THEMES;
 const SIZES = [16, 18, 20, 22, 24];
+
+/* Watermark chéo phủ màn đọc: ô SVG lặp lại, pointer-events-none nên không cản chạm, cuộn. */
+const WATERMARK = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="200"><text x="130" y="100" text-anchor="middle" transform="rotate(-30 130 100)" font-family="sans-serif" font-size="18" font-weight="600" fill="#3b82f6" fill-opacity="0.12">Chuyện ma bên gối</text></svg>',
+)}")`;
 
 /* Hướng vừa bấm: 1 = chương sau, -1 = chương trước, 0 = vào thẳng. Đặt lúc bấm, chương mới đọc khi mount. */
 let lastDir = 0;
@@ -39,12 +44,22 @@ type Props = {
   storyTitle: string;
   storyHref: string;
   chapterLabel: string;
+  chapters: { number: number; title: string }[];
+  current: number;
   prevHref?: string;
   nextHref?: string;
   children: React.ReactNode;
 };
 
-export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevHref, nextHref, children }: Props) {
+export default function ReaderShell({ storyTitle, storyHref, chapterLabel, chapters, current, prevHref, nextHref, children }: Props) {
+  const list = useRef<HTMLDialogElement>(null);
+  const openList = () => {
+    setShowSettings(false);
+    list.current?.showModal();
+    const active = list.current?.querySelector<HTMLElement>("[aria-current]");
+    active?.scrollIntoView({ block: "nearest" });
+    active?.focus();
+  };
   const [theme, setTheme] = useState<Theme>("dem");
   const [size, setSize] = useState(18);
   const [showSettings, setShowSettings] = useState(false);
@@ -82,6 +97,40 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
         {children}
       </ChapterBody>
 
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20" style={{ backgroundImage: WATERMARK }} />
+
+      {/* <dialog> gốc: tự giữ focus, đóng bằng Esc; bấm ra nền (target là chính dialog) cũng đóng. */}
+      <dialog
+        ref={list}
+        aria-label="Danh sách chương"
+        onClick={(e) => e.target === e.currentTarget && list.current?.close()}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-xl border border-tide bg-abyss p-0 text-bone shadow-2xl shadow-black backdrop:bg-black/60"
+      >
+        <div className="flex items-center justify-between border-b border-tide py-1 pl-4 pr-1">
+          <p className="text-sm font-semibold">Danh sách chương</p>
+          <button onClick={() => list.current?.close()} aria-label="Đóng" className="press size-10 text-fog hover:text-bone">✕</button>
+        </div>
+        {/* Mỗi dòng cao 2.75rem: hiện tối đa 10 dòng, nhiều hơn thì cuộn. */}
+        <ul className="max-h-[min(27.5rem,70dvh)] overflow-y-auto overscroll-contain">
+          {chapters.map((c) => (
+            <li key={c.number}>
+              <Link
+                href={`${storyHref}/chuong-${c.number}`}
+                aria-current={c.number === current ? "page" : undefined}
+                onClick={() => {
+                  lastDir = Math.sign(c.number - current);
+                  list.current?.close();
+                }}
+                className="flex h-11 items-center gap-2 px-4 text-sm hover:bg-tide aria-[current=page]:font-semibold aria-[current=page]:text-wisp"
+              >
+                <span className="shrink-0 text-fog">Phần {c.number}</span>
+                <span className="truncate">{c.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </dialog>
+
       {showSettings && (
         <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-sm origin-bottom rounded-xl transition-[opacity,scale] duration-200 ease-out starting:scale-95 starting:opacity-0 border border-tide bg-abyss p-4 text-bone shadow-2xl shadow-black">
           <p className="mb-2 text-xs text-fog">Cỡ chữ</p>
@@ -113,9 +162,9 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, prevH
         <Link href={prevHref ?? "#"} aria-disabled={!prevHref} onClick={() => (lastDir = -1)} className={btn}>
           <span className="text-lg leading-none">‹</span>Chương trước
         </Link>
-        <Link href={storyHref} className={btn}>
+        <button onClick={openList} aria-haspopup="dialog" className={btn}>
           <span className="text-lg leading-none">≡</span>Danh sách
-        </Link>
+        </button>
         <button onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings} className={btn}>
           <span className="text-lg leading-none">Aa</span>Cài đặt
         </button>

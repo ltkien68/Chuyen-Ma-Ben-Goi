@@ -36,6 +36,8 @@ export default async function ChapterPage({ params }: Props) {
         storyTitle={story.title}
         storyHref={`/truyen/${story.slug}`}
         chapterLabel={`Phần ${chapter.number}: ${chapter.title}`}
+        chapters={story.chapters}
+        current={chapter.number}
         prevHref={link(prev?.number)}
         nextHref={link(next?.number)}
       >
