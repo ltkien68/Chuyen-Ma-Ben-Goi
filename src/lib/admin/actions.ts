@@ -95,6 +95,13 @@ export async function saveStory(_: FormState, fd: FormData): Promise<FormState> 
       ? await prisma.story.update({ where: { id }, data: { ...data, genres: { set: genres } } })
       : await prisma.story.create({ data: { ...data, genres: { connect: genres } } });
     savedId = story.id;
+    // Thể loại mới: tính luôn các chương người đọc đã đọc. Thể loại bị gỡ thì giữ nguyên số liệu cũ.
+    if (id && genreIds.length)
+      await prisma.$executeRaw`INSERT INTO "GenreRead" ("userId", "chapterId", "genreId")
+        SELECT cr."userId", cr."chapterId", g.id FROM "ChapterRead" cr
+        JOIN "Chapter" c ON c.id = cr."chapterId" AND c."storyId" = ${savedId}
+        CROSS JOIN "Genre" g WHERE g.id IN (${Prisma.join(genreIds)})
+        ON CONFLICT DO NOTHING`;
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")
       return { error: `Đường dẫn "${slug}" đã có truyện khác dùng. Đổi đường dẫn hoặc tiêu đề.` };

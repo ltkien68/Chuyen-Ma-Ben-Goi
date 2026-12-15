@@ -25,6 +25,10 @@ export async function saveProgress(storyId: number, chapter: number): Promise<Re
     }),
     // Chương đã đọc rồi thì bỏ qua: xếp hạng và tag đếm mỗi chương một lần.
     prisma.chapterRead.createMany({ data: { userId: user.id, chapterId: exists.id }, skipDuplicates: true }),
+    // Tính chương cho các thể loại hiện tại của truyện (_GenreToStory: A = Genre.id, B = Story.id).
+    prisma.$executeRaw`INSERT INTO "GenreRead" ("userId", "chapterId", "genreId")
+      SELECT ${user.id}, ${exists.id}, gs."A" FROM "_GenreToStory" gs WHERE gs."B" = ${storyId}
+      ON CONFLICT DO NOTHING`,
     prisma.readDay.upsert({
       where: { userId_day: { userId: user.id, day: new Date(vnDay()) } },
       create: { userId: user.id, day: new Date(vnDay()) },

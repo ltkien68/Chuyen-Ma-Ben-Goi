@@ -8,14 +8,11 @@ export type GenreTag = { genreId: number; genre: string; names: string[]; read: 
 /** Số chương (khác nhau) mỗi người đã đọc ở từng thể loại, khóa là "userId:genreId". */
 async function readByGenre(userIds: number[]) {
   if (userIds.length === 0) return new Map<string, number>();
-  // _GenreToStory là bảng nối Prisma tự tạo: A = Genre.id, B = Story.id.
   const rows = await prisma.$queryRaw<{ userId: number; genreId: number; n: number }[]>`
-    SELECT cr."userId", gs."A" AS "genreId", COUNT(*)::int AS n
-    FROM "ChapterRead" cr
-    JOIN "Chapter" c ON c.id = cr."chapterId"
-    JOIN "_GenreToStory" gs ON gs."B" = c."storyId"
-    WHERE cr."userId" IN (${Prisma.join(userIds)})
-    GROUP BY cr."userId", gs."A"`;
+    SELECT "userId", "genreId", COUNT(*)::int AS n
+    FROM "GenreRead"
+    WHERE "userId" IN (${Prisma.join(userIds)})
+    GROUP BY "userId", "genreId"`;
   return new Map(rows.map((r) => [`${r.userId}:${r.genreId}`, r.n]));
 }
 
