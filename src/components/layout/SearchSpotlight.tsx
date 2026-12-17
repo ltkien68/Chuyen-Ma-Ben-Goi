@@ -147,8 +147,8 @@ export default function SearchSpotlight({ compact = false }: { compact?: boolean
         aria-label={compact ? "Tìm truyện" : undefined}
         className={`${
           compact
-            ? "grid size-8 place-items-center text-bone/80 transition-colors duration-200 hover:text-bone"
-            : "flex h-9 w-full items-center justify-between rounded-md border border-tide bg-ink pl-3 pr-2.5 text-base text-fog hover:border-wisp/60 md:text-sm"
+            ? "grid size-8 cursor-pointer place-items-center text-bone/80 transition-colors duration-200 hover:text-bone"
+            : "flex h-9 w-full cursor-pointer items-center justify-between rounded-md border border-tide bg-ink pl-3 pr-2.5 text-base text-fog hover:border-wisp/60 md:text-sm"
         } ${open ? "invisible" : ""}`}
       >
         {!compact && "Tìm truyện"}
@@ -184,7 +184,7 @@ export default function SearchSpotlight({ compact = false }: { compact?: boolean
                   autoComplete="off"
                   className="size-full border-b border-bone/40 bg-transparent pl-3 pr-10 text-base text-bone placeholder:text-fog focus:border-wisp focus:outline-none md:text-sm"
                 />
-                <button type="submit" aria-label="Tìm" className="press absolute inset-y-0 right-0 grid w-9 place-items-center text-fog hover:text-wisp">
+                <button type="submit" aria-label="Tìm" className="press absolute cursor-pointer inset-y-0 right-0 grid w-9 place-items-center text-fog hover:text-wisp">
                   {icon}
                 </button>
               </Form>

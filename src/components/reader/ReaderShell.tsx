@@ -80,7 +80,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, chapt
     localStorage.setItem("reader", JSON.stringify({ theme: t, size: s }));
   };
 
-  const btn = "press flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-fog hover:text-bone aria-disabled:pointer-events-none aria-disabled:opacity-30";
+  const btn = "press cursor-pointer flex flex-1 flex-col items-center gap-1 py-2 text-[11px] text-fog hover:text-bone aria-disabled:pointer-events-none aria-disabled:opacity-30";
 
   return (
     <div className={`min-h-dvh transition-colors ${THEMES[theme].className}`}>
@@ -107,7 +107,7 @@ export default function ReaderShell({ storyTitle, storyHref, chapterLabel, chapt
       >
         <div className="flex items-center justify-between border-b border-tide py-1 pl-4 pr-1">
           <p className="text-sm font-semibold">Danh sách chương</p>
-          <button onClick={() => list.current?.close()} aria-label="Đóng" className="press size-10 text-fog hover:text-bone">✕</button>
+          <button onClick={() => list.current?.close()} aria-label="Đóng" className="press cursor-pointer size-10 text-fog hover:text-bone">✕</button>
         </div>
         {/* Mỗi dòng cao 2.75rem: hiện tối đa 10 dòng, nhiều hơn thì cuộn. */}
         <ul className="max-h-[min(27.5rem,70dvh)] overflow-y-auto overscroll-contain">
