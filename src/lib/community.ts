@@ -6,12 +6,15 @@ import { isAdmin } from "@/lib/admin/auth";
 import { parseCloudinaryUrl, uploadToCloudinary } from "@/lib/admin/cloudinary";
 import { findBanned } from "@/lib/banned";
 import { isReaction, MAX_COMMENT, MAX_IMAGES, MAX_POST, type ReactionType } from "@/lib/reactions";
+import { shownBadges } from "@/lib/ranking";
+import type { Badge } from "@/lib/tags";
 
 export type PostView = {
   id: number;
   authorId: number;
   author: string;
   avatar: string | null;
+  tag: Badge | null; // danh hiệu đang hiện của tác giả
   content: string;
   images: string[];
   createdAt: string;
@@ -26,6 +29,7 @@ export type CommentView = {
   authorId: number;
   author: string;
   avatar: string | null;
+  tag: Badge | null;
   content: string;
   createdAt: string;
   counts: Partial<Record<ReactionType, number>>;
@@ -90,8 +94,9 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
   });
   const page = rows.slice(0, PAGE);
   const ids = page.map((p) => p.id);
-  const [counts, mine] = await Promise.all([
+  const [counts, badges, mine] = await Promise.all([
     countsFor(ids),
+    shownBadges(page.flatMap((p) => (p.authorId ? [p.authorId] : []))),
     me && ids.length ? prisma.postReaction.findMany({ where: { userId: me.id, postId: { in: ids } }, select: { postId: true, type: true } }) : [],
   ]);
   const myType = new Map(mine.map((m) => [m.postId, m.type]));
@@ -101,6 +106,7 @@ export async function loadFeed(cursor: number | null): Promise<Feed> {
       authorId: p.authorId ?? 0,
       author: p.author?.name ?? "ADMIN",
       avatar: p.author?.avatarUrl ?? null,
+      tag: p.byAdmin || !p.authorId ? null : (badges.get(p.authorId) ?? null),
       byAdmin: p.byAdmin,
       content: p.content,
       images: p.images,
@@ -152,10 +158,10 @@ export async function createPost(content: string, images: string[]): Promise<{ p
   if (today >= POSTS_PER_DAY) return { error: "Hôm nay bạn đăng khá nhiều rồi, hãy quay lại sau." };
 
   const p = await prisma.post.create({ data: { authorId: me.id, content: text, images: imgs } });
-  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
+  const [u, badges] = await Promise.all([prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } }), shownBadges([me.id])]);
   return {
     post: {
-      id: p.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, byAdmin: false, content: text, images: imgs,
+      id: p.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, tag: badges.get(me.id) ?? null, byAdmin: false, content: text, images: imgs,
       createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: false,
     },
   };
@@ -170,7 +176,7 @@ export async function createAdminPost(content: string, images: string[]): Promis
   if (text.length > MAX_POST) return { error: `Bài tối đa ${MAX_POST} ký tự.` };
   if (imgs.length > MAX_IMAGES || !imgs.every(isOurImage)) return { error: `Tối đa ${MAX_IMAGES} ảnh.` };
   const p = await prisma.post.create({ data: { byAdmin: true, approved: true, content: text, images: imgs } });
-  return { post: { id: p.id, authorId: 0, author: "ADMIN", avatar: null, byAdmin: true, content: text, images: imgs, createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: true } };
+  return { post: { id: p.id, authorId: 0, author: "ADMIN", avatar: null, tag: null, byAdmin: true, content: text, images: imgs, createdAt: p.createdAt.toISOString(), comments: 0, counts: {}, mine: null, approved: true } };
 }
 
 /** Thả cảm xúc; type = null để bỏ. Trả về số đếm mới của bài. */
@@ -195,7 +201,8 @@ export async function getComments(postId: number): Promise<CommentView[]> {
     select: { id: true, authorId: true, content: true, createdAt: true, author: { select: { name: true, avatarUrl: true } } },
   });
   const ids = rows.map((c) => c.id);
-  const [grouped, mine] = await Promise.all([
+  const [badges, grouped, mine] = await Promise.all([
+    shownBadges(rows.map((c) => c.authorId)),
     ids.length ? prisma.commentReaction.groupBy({ by: ["commentId", "type"], where: { commentId: { in: ids } }, _count: true }) : [],
     me && ids.length ? prisma.commentReaction.findMany({ where: { userId: me.id, commentId: { in: ids } }, select: { commentId: true, type: true } }) : [],
   ]);
@@ -203,7 +210,7 @@ export async function getComments(postId: number): Promise<CommentView[]> {
   for (const g of grouped) counts.set(g.commentId, { ...counts.get(g.commentId), [g.type]: g._count });
   const myType = new Map(mine.map((m) => [m.commentId, m.type]));
   return rows.reverse().map((c) => ({
-    id: c.id, authorId: c.authorId, author: c.author.name, avatar: c.author.avatarUrl, content: c.content, createdAt: c.createdAt.toISOString(),
+    id: c.id, authorId: c.authorId, author: c.author.name, avatar: c.author.avatarUrl, tag: badges.get(c.authorId) ?? null, content: c.content, createdAt: c.createdAt.toISOString(),
     counts: counts.get(c.id) ?? {}, mine: myType.get(c.id) ?? null,
   }));
 }
@@ -234,8 +241,8 @@ export async function addComment(postId: number, content: string): Promise<{ com
   if (!(await prisma.post.findFirst({ where: { id: postId, approved: true }, select: { id: true } }))) return { error: "Bài không còn." };
 
   const c = await prisma.comment.create({ data: { postId, authorId: me.id, content: text } });
-  const u = await prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } });
-  return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, content: text, createdAt: c.createdAt.toISOString(), counts: {}, mine: null } };
+  const [u, badges] = await Promise.all([prisma.user.findUnique({ where: { id: me.id }, select: { name: true, avatarUrl: true } }), shownBadges([me.id])]);
+  return { comment: { id: c.id, authorId: me.id, author: u?.name ?? me.name, avatar: u?.avatarUrl ?? null, tag: badges.get(me.id) ?? null, content: text, createdAt: c.createdAt.toISOString(), counts: {}, mine: null } };
 }
 
 /** Chỉ chủ bình luận tự xóa được. Quản trị xóa trong trang quản trị (removeComment). */

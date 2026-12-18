@@ -70,10 +70,27 @@ async function withUsers(rows: { userId: number; value: number }[]): Promise<Ran
   return rows.flatMap((r, i) => {
     const u = byId.get(r.userId);
     if (!u) return [];
-    const g = u.tagGenre;
-    const tag = g && badgeOf(tagNames(g), shownLevel(levelOf(read.get(`${u.id}:${g.id}`) ?? 0), u.tagTier));
-    return [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag, value: r.value }];
+    return [{ rank: i + 1, name: u.name, avatar: u.avatarUrl, tag: badgeIn(u, read), value: r.value }];
   });
+}
+
+type TagUser = { id: number; tagTier: number | null; tagGenre: { id: number; slug: string; name: string } | null };
+
+/** Danh hiệu người đó đang chọn hiện (null nếu ẩn hoặc chưa đủ mốc đầu). */
+function badgeIn(u: TagUser, read: Map<string, number>): Badge | null {
+  const g = u.tagGenre;
+  return g ? badgeOf(tagNames(g), shownLevel(levelOf(read.get(`${u.id}:${g.id}`) ?? 0), u.tagTier)) : null;
+}
+
+/** Danh hiệu đang hiện của nhiều người cùng lúc, cho bài và bình luận ở cộng đồng. */
+export async function shownBadges(userIds: number[]): Promise<Map<number, Badge | null>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const [users, read] = await Promise.all([
+    prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, tagTier: true, tagGenre: { select: { id: true, slug: true, name: true } } } }),
+    readByGenre(ids),
+  ]);
+  return new Map(users.map((u) => [u.id, badgeIn(u, read)]));
 }
 
 // shortcut: lấy mọi ngày đọc của từng người, ổn khi mỗi người vài trăm dòng; nhiều năm dữ liệu thì chỉ lấy từ ngày gần nhất bị đứt chuỗi.

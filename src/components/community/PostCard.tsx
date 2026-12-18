@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Avatar from "@/components/auth/Avatar";
+import TagBadge from "@/components/auth/TagBadge";
 import { addComment, deleteComment, getComments, react, reactComment, type CommentView, type PostView } from "@/lib/community";
 import { MAX_COMMENT, type ReactionType } from "@/lib/reactions";
 import Reactions from "./Reactions";
@@ -46,6 +47,7 @@ function CommentRow({ c, me, onRemove }: { c: CommentView; me: number | null; on
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 text-xs">
           <span className="truncate text-sm font-medium">{c.author}</span>
+          {c.tag && <TagBadge badge={c.tag} className="shrink-0" />}
           <Time iso={c.createdAt} />
           {c.authorId === me && (
             <button type="button" onClick={() => onRemove(c.id)} className="ml-auto text-fog hover:text-ember">Xóa</button>
@@ -132,6 +134,7 @@ export default function PostCard({ post, me }: { post: PostView; me: number | nu
             ) : (
               <span className="truncate font-medium">{post.author}</span>
             )}
+            {post.tag && <TagBadge badge={post.tag} className="shrink-0" />}
             <Time iso={post.createdAt} />
           </p>
           {post.content && <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-bone/90">{post.content}</p>}
