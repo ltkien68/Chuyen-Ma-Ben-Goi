@@ -5,16 +5,16 @@
 export const TIERS = [10, 20, 50, 80, 100];
 
 const TAG_NAMES: Record<string, string[]> = {
-  "chuyen-ma-co-that": ["Nhân chứng bóng đêm", "Người gác giờ Tý", "Kẻ đối thoại vong hồn", "Chủ nhân nhãn âm", "Phán quan dạ giới"],
-  "kinh-di-dan-gian": ["Người giữ truyền thuyết", "Thầy bùa làng", "Pháp sư trấn yểm", "Chưởng môn âm dương", "Tổ sư trừ tà"],
-  "ky-an": ["Thám tử cõi âm", "Kẻ lần dấu máu", "Bộ đầu âm ty", "Thần thám u minh", "Diêm La phá án"],
-  "tam-linh-lang-que": ["Người làng bên kia", "Thủ từ miếu hoang", "Thầy đồng làng Vọng", "Hộ pháp cây đa", "Thành hoàng bóng đêm"],
-  "truyen-ma-thoi-xua": ["Sứ gia cõi âm", "Thư lại sổ sinh tử", "Học sĩ âm triều", "Quốc sư u minh", "Đế vương cổ mộ"],
-  "hai-huoc": ["Ma cười", "Quỷ tếu", "Trùm chọc ma", "Đại vương tấu hài", "Thánh cười âm phủ"],
-  "creepypasta": ["Kẻ lướt đêm", "Thợ săn mã độc", "Người giải tin đồn", "Chúa tể diễn đàn đen", "Huyền thoại mạng âm"],
-  "tinh-cam": ["Người nặng duyên âm", "Kẻ giữ lời thề", "Ông tơ cõi âm", "Tri kỷ vong linh", "Nguyệt lão u minh"],
-  "truyen-dai": ["Kẻ thức thâu đêm", "Người canh trường dạ", "Lữ khách vô tận", "Chủ nhân thiên truyện", "Bất tử đêm trường"],
-  "truyen-ngan": ["Kẻ nghe vội", "Người gom mảnh hồn", "Thợ săn đoản khúc", "Bậc thầy đoản hồn", "Vạn truyện chi vương"],
+  "chuyen-ma-co-that": ["Nhân Chứng Bóng Đêm", "Tý Dạ Canh", "Con Mắt Thứ Ba", "Vấn Hồn Nhân", "Phán Quan Dạ Giới"],
+  "kinh-di-dan-gian": ["Thủ Thuyết Nhân", "Thôn Phù Đạo Trưởng", "Pháp Sư Trấn Yểm", "Chưởng Môn Âm Dương", "Tổ Sư Trừ Tà"],
+  "ky-an": ["Thám Tử Cõi Âm", "Kẻ Lần Dấu Máu", "Thám Tử Lừng Danh", "Thần Thám U Minh", "Diêm La Phá Án"],
+  "tam-linh-lang-que": ["Lân Thôn Nhân", "Thủ Từ Miếu Hoang", "Thầy Đồng Làng Vọng", "Hộ Pháp Cây Đa", "Thành Hoàng Bóng Đêm"],
+  "truyen-ma-thoi-xua": ["Sứ Giả Cõi Âm", "Thư Lại Sổ Sinh Tử", "Học Sĩ Âm Triều", "Quốc Sư U Minh", "Đế Vương Cổ Mộ"],
+  "hai-huoc": ["Ma Cười", "Quỷ Tếu", "Trùm Chọc Ma", "Đại Vương Tấu Hài", "Thánh Cười Âm Phủ"],
+  "creepypasta": ["Văn Thanh Giả", "Kiến Ảnh Giả", "Tri Danh Giả", "Dẫn Hồn Giả", "Vô Ảnh Chủ"],
+  "tinh-cam": ["Hữu Duyên Nhân", "Kẻ Giữ Lời Thề", "Hệ Hồn Nhân", "Đồng Mệnh Nhân", "Sinh Tử Tri Kỷ"],
+  "truyen-dai": ["Thâu Đêm", "Người Canh Trường Dạ", "Lữ Khách Vô Tận", "Chủ Nhân Thiên Truyện", "Bất Tử Đêm Trường"],
+  "truyen-ngan": ["Kẻ Nghe Vội", "Người Gom Mảnh Hồn", "Thợ Săn Đoản Khúc", "Bậc Thầy Đoản Hồn", "Vạn Truyện Chi Vương"],
 };
 
 /** Tên mốc đầu của các thể loại đã đặt tên, theo thứ tự cố định: dựa vào đó để mỗi thể loại một màu riêng. */
