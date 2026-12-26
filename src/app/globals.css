@@ -105,6 +105,12 @@ body {
 /* Ảnh bìa bay từ thẻ truyện sang trang chi tiết (cùng tên bia-<id>). Di chuyển trên màn hình nên dùng ease-in-out. */
 ::view-transition-group(.bia) { animation-duration: 420ms; animation-timing-function: var(--ease-in-out); overflow: clip; border-radius: 0.75rem; }
 
+/* Lúc bìa bay: phần còn lại của trang nhòe đi rồi rõ dần, để mắt chỉ theo tấm bìa. */
+html.bia-bay::view-transition-old(.page) { animation: 220ms var(--ease-out) both vt-blur-out; }
+html.bia-bay::view-transition-new(.page) { animation: 320ms var(--ease-out) 120ms both vt-blur-in; }
+@keyframes vt-blur-out { to { opacity: 0; filter: blur(12px); } }
+@keyframes vt-blur-in { from { opacity: 0; filter: blur(12px); } }
+
 /* Đọc truyện: chương mới trượt vào từ hướng vừa đi (--x = ±24px, đủ thấy hướng mà không bắt mắt chạy theo).
    Dùng animation khi mount vì <ViewTransition> không kích hoạt được ở nhóm trang (reader). */
 .chapter-in { animation: 260ms var(--ease-out) both vt-in; }

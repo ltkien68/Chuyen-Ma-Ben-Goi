@@ -1,5 +1,6 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import BackFade from "@/components/layout/BackFade";
 import { ViewTransition } from "react";
 import { getGenres } from "@/lib/queries";
 
@@ -16,6 +17,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <ViewTransition default={{ "giu-trang": "none", default: "page" }}>{children}</ViewTransition>
       </main>
       <Footer />
+      <BackFade />
     </div>
   );
 }

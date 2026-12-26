@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/auth/Avatar";
 import ContinueButton from "@/components/story/ContinueButton";
@@ -8,6 +7,7 @@ import MyReview from "@/components/review/MyReview";
 import AdminReply from "@/components/review/AdminReply";
 import Stars from "@/components/review/Stars";
 import { VoteButtons, VotesProvider } from "@/components/review/Votes";
+import BiaBay from "@/components/story/BiaBay";
 import StoryCover from "@/components/story/StoryCover";
 import StoryGrid from "@/components/story/StoryGrid";
 import { getRelated, getReviews, getStory } from "@/lib/queries";
@@ -38,11 +38,11 @@ export default async function StoryPage({ params }: Props) {
       </nav>
 
       <div className="grid gap-8 md:grid-cols-[18rem_1fr] md:gap-12">
-        <ViewTransition name={`bia-${story.id}`} share="bia" default="none">
+        <BiaBay name={`bia-${story.id}`}>
           <div className="mx-auto aspect-[3/4] w-56 overflow-hidden rounded-xl border border-tide md:w-full">
             <StoryCover id={story.id} title={story.title} coverUrl={story.coverUrl} />
           </div>
-        </ViewTransition>
+        </BiaBay>
 
         <div className="max-w-2xl">
           <h1 className="font-display text-5xl leading-none md:text-6xl">{story.title}</h1>
