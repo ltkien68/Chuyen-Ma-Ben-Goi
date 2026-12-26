@@ -8,17 +8,13 @@ import BiaBay from "./BiaBay";
 import StoryCover from "./StoryCover";
 import type { StoryCardData } from "./types";
 
-// Thẻ vừa bấm, nhớ qua lần chuyển trang để lúc về bìa bay ngược lại đúng thẻ đó.
-let lastOpened = "";
-
 export default function StoryCard({ story, rank }: { story: StoryCardData; rank?: number }) {
   const genre = story.genres[0];
   // Chỉ đặt tên cho thẻ vừa bấm: một truyện có thể nằm ở hai lưới, trùng tên thì trình duyệt bỏ cả hiệu ứng.
-  const key = `${rank ? "hang" : "luoi"}-${story.id}`;
-  const [opening, setOpening] = useState(() => lastOpened === key);
+  const [opening, setOpening] = useState(false);
   return (
     // `reveal` (hiện khi cuộn) nằm ở Link; hiệu ứng hover nằm ở khối trong để hai animation không đè `scale` của nhau.
-    <Link href={`/truyen/${story.slug}`} onNavigate={() => { lastOpened = key; setOpening(true); document.documentElement.classList.add("bia-cho"); }} className="reveal group block h-full rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisp">
+    <Link href={`/truyen/${story.slug}`} onNavigate={() => { setOpening(true); document.documentElement.classList.add("bia-cho"); }} className="reveal group block h-full rounded-[18px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-wisp">
       {/* Thẻ kiểu apple.com/store: hover phóng 1.01 + bóng đậm hơn, 300ms; bấm thì nhún nhẹ. Bóng đậm hơn bản gốc vì nền tối. */}
       <div className="relative flex h-full flex-col overflow-hidden rounded-[18px] bg-abyss ring-1 ring-tide/70 shadow-[2px_4px_12px_rgb(0_0_0/0.45)] transition-[scale,box-shadow] duration-300 ease-card group-hover:scale-[1.01] group-hover:shadow-[2px_4px_16px_rgb(0_0_0/0.8)] group-active:scale-[0.99] group-active:duration-150">
         <BiaBay name={opening ? `bia-${story.id}` : undefined}>
