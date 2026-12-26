@@ -100,6 +100,11 @@ body {
 ::view-transition-old(.page) { animation: 120ms var(--ease-out) both vt-out; }
 ::view-transition-new(.page) { animation: 280ms var(--ease-out) 80ms both vt-in; --y: 8px; }
 @keyframes vt-out { to { opacity: 0; } }
+/* Đổi tab: chỉ bảng chuyển. Tên riêng để không dính phần kéo theo độ cuộn của .page; ảnh cũ của cả trang bỏ đi kẻo đè bóng lên ô tab đang trượt. */
+::view-transition-group(.bang) { animation-duration: 0s; }
+::view-transition-old(.bang) { animation: 120ms var(--ease-out) both vt-out; }
+::view-transition-new(.bang) { animation: 280ms var(--ease-out) 80ms both vt-in; --y: 8px; }
+html:active-view-transition-type(giu-trang)::view-transition-old(root) { display: none; }
 ::view-transition-old(.page) { translate: 0 var(--cuon, 0); }
 
 /* Header đứng yên, nằm trên ảnh chụp các trang. Bỏ tên khi menu đang mở: phần tử có tên làm màn mờ của menu hết tác dụng. */

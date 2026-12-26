@@ -40,9 +40,9 @@ export default async function RankingPage({ searchParams }: Props) {
       </SectionHeading>
 
       {/* Đổi tab (type "giu-trang"): cả trang đứng yên, chỉ bảng chạy hiệu ứng chuyển. */}
-      <ViewTransition update={{ "giu-trang": "page", default: "none" }}>
-        {/* key: hai tab cùng dữ liệu vẫn chạy hiệu ứng, để biết đã đổi tab */}
-        <div key={ky}>
+      <ViewTransition update={{ "giu-trang": "bang", default: "none" }}>
+        {/* key: hai tab cùng dữ liệu vẫn chạy hiệu ứng, để biết đã đổi tab. Cao sẵn bằng 10 dòng để tab ít người không làm footer nhảy. */}
+        <div key={ky} className="min-h-[40.5rem]">
           {rows.length === 0 ? (
             <p className="py-16 text-center text-sm text-fog">
               {EMPTY[ky]} Đăng nhập và đọc truyện để có tên ở đây.

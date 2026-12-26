@@ -50,6 +50,7 @@ export default function PillTabs({ tabs, current, label }: { tabs: PillTab[]; cu
             key={value}
             href={href}
             transitionTypes={["giu-trang"]}
+            scroll={false} // đổi tab thì đứng yên chỗ đang xem
             aria-current={on ? "page" : undefined}
             onClick={(e) => {
               if (on || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // mở tab mới thì giữ nguyên
