@@ -104,7 +104,7 @@ function DesktopFlyout({ genres }: { genres: Genre[] }) {
 
 export default function Header({ genres }: { genres: Genre[] }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-tide bg-abyss transition-[border-color] delay-360 has-[.flyout:hover]:border-transparent has-[.flyout:hover]:delay-0">
+    <header className="dau-trang sticky top-0 z-40 border-b border-tide bg-abyss transition-[border-color] delay-360 has-[.flyout:hover]:border-transparent has-[.flyout:hover]:delay-0">
       {/* Không dùng backdrop-blur ở header: nó làm lớp màn `fixed` bên dưới bị giới hạn trong header. */}
       {/* lg: 3 cột (logo | nav | tìm kiếm), 2 cột ngoài bằng nhau nên nav luôn ở chính giữa */}
       <div className="site-container flex h-12 items-center lg:h-11 justify-between gap-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">

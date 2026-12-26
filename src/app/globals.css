@@ -100,15 +100,25 @@ body {
 ::view-transition-old(.page) { animation: 120ms var(--ease-out) both vt-out; }
 ::view-transition-new(.page) { animation: 280ms var(--ease-out) 80ms both vt-in; --y: 8px; }
 @keyframes vt-out { to { opacity: 0; } }
+::view-transition-old(.page) { translate: 0 var(--cuon, 0); }
+
+/* Header đứng yên, nằm trên ảnh chụp các trang. Bỏ tên khi menu đang mở: phần tử có tên làm màn mờ của menu hết tác dụng. */
+.dau-trang:not(:has(.flyout:hover, details[open])) { view-transition-name: dau-trang; }
+::view-transition-group(dau-trang) { z-index: 100; animation: none; }
+::view-transition-old(dau-trang) { display: none; }
+::view-transition-new(dau-trang) { animation: none; }
+
+/* Bấm thẻ truyện là nền nhòe ngay, không đợi trang mới tải xong. Tấm bìa sắp bay được chụp riêng nên vẫn sắc nét. */
+html.bia-cho .trang { filter: blur(8px); opacity: 0.6; transition: filter 180ms var(--ease-out), opacity 180ms var(--ease-out); }
 @keyframes vt-in { from { opacity: 0; translate: var(--x, 0) var(--y, 0); filter: blur(2px); } }
 
 /* Ảnh bìa bay từ thẻ truyện sang trang chi tiết (cùng tên bia-<id>). Di chuyển trên màn hình nên dùng ease-in-out. */
 ::view-transition-group(.bia) { animation-duration: 420ms; animation-timing-function: var(--ease-in-out); overflow: clip; border-radius: 0.75rem; }
 
 /* Lúc bìa bay: phần còn lại của trang nhòe đi rồi rõ dần, để mắt chỉ theo tấm bìa. */
-html.bia-bay::view-transition-old(.page) { animation: 220ms var(--ease-out) both vt-blur-out; }
+html.bia-bay::view-transition-old(.page) { animation: 140ms var(--ease-out) both vt-blur-out; }
 html.bia-bay::view-transition-new(.page) { animation: 320ms var(--ease-out) 120ms both vt-blur-in; }
-@keyframes vt-blur-out { to { opacity: 0; filter: blur(12px); } }
+@keyframes vt-blur-out { from { filter: blur(6px); opacity: 0.7; } to { opacity: 0; filter: blur(14px); } }
 @keyframes vt-blur-in { from { opacity: 0; filter: blur(12px); } }
 
 /* Đọc truyện: chương mới trượt vào từ hướng vừa đi (--x = ±24px, đủ thấy hướng mà không bắt mắt chạy theo).

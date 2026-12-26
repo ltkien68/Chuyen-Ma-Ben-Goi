@@ -14,7 +14,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main className="flex-1">
         {/* Chuyển trang: trang mới hiện lên từ sương nhẹ (CSS .page trong globals.css).
             Đổi tab sắp xếp mang type "giu-trang" để không chạy, nhường cho hiệu ứng ô xanh. */}
-        <ViewTransition default={{ "giu-trang": "none", default: "page" }}>{children}</ViewTransition>
+        <ViewTransition default={{ "giu-trang": "none", default: "page" }}>
+          {/* Một khối duy nhất: trang có nhiều khối con thì mỗi khối bị chụp riêng và nhảy chỗ, đè lên nhau. */}
+          <div className="trang">{children}</div>
+        </ViewTransition>
       </main>
       <Footer />
       <BackFade />
