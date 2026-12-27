@@ -68,7 +68,7 @@ export default function LoadingScreen() {
         <div className="man-tai-ranh h-1.5 w-full bg-tide">
           <div className="man-tai-thanh h-full origin-left bg-lantern" />
         </div>
-        <div className="man-tai-tich grid size-14 place-items-center rounded-lg bg-lantern text-white">
+        <div className="man-tai-tich grid size-14 place-items-center rounded-full bg-lantern text-white">
           <Check size={30} strokeWidth={3} />
         </div>
       </div>
