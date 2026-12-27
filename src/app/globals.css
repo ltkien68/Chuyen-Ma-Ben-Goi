@@ -227,6 +227,39 @@ html.bia-bay::view-transition-new(.page) { animation: 320ms var(--ease-out) 120m
   50% { opacity: 1; scale: 1.2; }
 }
 
+/* Màn tải lần mở đầu (LoadingScreen). Hiện sau 150ms; JS không chạy được thì tự tắt sau 10s.
+   Máy bật giảm chuyển động: animation bị tắt ở khối cuối file nên màn này không hiện. */
+.man-tai {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-content: center; justify-items: center; gap: 1.25rem;
+  background: var(--color-ink);
+  opacity: 0; visibility: hidden;
+  animation: man-tai-hien 1ms 150ms forwards, man-tai-an 260ms 10s forwards;
+}
+.man-tai[data-phase="out"] { animation: man-tai-ra 260ms var(--ease-out) forwards; }
+.man-tai-ranh { overflow: hidden; clip-path: inset(0 round 6px); }
+.man-tai-thanh { transform: scaleX(0); animation: man-tai-chay 8s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms forwards; }
+.man-tai-tich { opacity: 0; transform: rotate(-270deg) scale(0.5); }
+.man-tai-tich path { stroke-dasharray: 23; stroke-dashoffset: 23; }
+.man-tai:is([data-phase="done"], [data-phase="out"]) .man-tai-ranh {
+  clip-path: inset(0 calc(50% - 3px) round 6px); opacity: 0;
+  transition: clip-path 240ms var(--ease-in-out), opacity 80ms linear 200ms;
+}
+.man-tai:is([data-phase="done"], [data-phase="out"]) .man-tai-tich {
+  opacity: 1; transform: none;
+  transition: transform 520ms var(--ease-out) 200ms, opacity 120ms linear 200ms;
+}
+.man-tai:is([data-phase="done"], [data-phase="out"]) path {
+  stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease-out) 480ms;
+}
+/* Chữ banner chờ màn tải tắt rồi mới hiện từ sương, không thì chạy mất lúc còn bị che. */
+body:has(.man-tai:not([data-phase="out"])) :is([class*="animate-emerge"], [class*="animate-fade-late"]) { animation-play-state: paused; }
+@keyframes man-tai-hien { to { opacity: 1; visibility: visible; } }
+@keyframes man-tai-an { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+/* Trùng nội dung man-tai-an nhưng phải khác tên: cùng tên thì trình duyệt coi là animation cũ đã chạy xong, tắt phụt. */
+@keyframes man-tai-ra { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes man-tai-chay { to { transform: scaleX(0.9); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
