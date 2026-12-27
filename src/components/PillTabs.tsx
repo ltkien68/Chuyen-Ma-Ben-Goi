@@ -5,10 +5,18 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 export type PillTab = { value: string; label: string; href: string };
 
-// Di chuyển trên màn hình nên dùng ease-in-out; nhanh nhất ở giữa, đúng lúc ô xanh thành hình tròn.
-const MORPH = { duration: 360, easing: "cubic-bezier(0.77, 0, 0.175, 1)" };
+// Mỗi cạnh trái/phải của ô xanh là một lò xo: cạnh đi trước cứng hơn nên ô kéo giãn ra rồi mới thu đuôi về.
+const LEAD = { stiffness: 420, damping: 30 };
+const TAIL = { stiffness: 170, damping: 19 };
+const STEP_MS = 4;
+const MAX_FRAME_MS = 64; // tab bị ẩn rồi quay lại thì không tính bù cả quãng dài
+const PADDING = 4; // khớp p-1 của khung
+const SQUASH_PER_PX = 0.05; // ô càng giãn càng mỏng
+const MAX_SQUASH = 4;
 
-/** Nhóm tab dạng link, ô xanh trượt sang tab mới. Link mang type "giu-trang" nên cả trang không chạy hiệu ứng chuyển. */
+type Edge = { at: number; to: number; speed: number; stiffness: number; damping: number };
+
+/** Nhóm tab dạng link, ô xanh kéo giãn sang tab mới. Link mang type "giu-trang" nên cả trang không chạy hiệu ứng chuyển. */
 export default function PillTabs({ tabs, current, label }: { tabs: PillTab[]; current: string; label: string }) {
   // Đổi tab ngay khi bấm, không chờ server trả trang mới.
   const [active, setActive] = useState(current);
@@ -18,31 +26,77 @@ export default function PillTabs({ tabs, current, label }: { tabs: PillTab[]; cu
     setActive(current);
   }
 
-  const pill = useRef<HTMLSpanElement>(null);
-  const from = useRef<DOMRect | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  const layer = useRef<HTMLSpanElement>(null);
+  const moveToActive = useRef<(snap: boolean) => void>(null);
 
-  /* FLIP: ô xanh nằm trong tab đang chọn. Khi đổi tab, ô mới bắt đầu ở chỗ ô cũ,
-     co lại thành hình tròn ở giữa đường rồi bung ra vừa tab mới. */
   useLayoutEffect(() => {
-    const p = pill.current;
-    const a = from.current;
-    from.current = null;
-    if (!p || !a || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const b = p.getBoundingClientRect();
-    const h = b.height;
-    const mid = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - h / 2 - b.left;
-    p.animate(
-      [
-        { translate: `${a.left - b.left}px`, width: `${a.width}px`, borderRadius: "6px" },
-        { translate: `${mid}px`, width: `${h}px`, borderRadius: `${h / 2}px` },
-        { translate: "0px", width: `${b.width}px`, borderRadius: "6px" },
-      ],
-      MORPH,
-    );
-  }, [active]);
+    const box = nav.current!;
+    const left: Edge = { at: 0, to: 0, speed: 0, ...LEAD };
+    const right: Edge = { at: 0, to: 0, speed: 0, ...LEAD };
+    let restWidth = 0;
+    let frame = 0;
+    let last = 0;
+
+    const draw = () => {
+      const stretch = Math.max(0, right.at - left.at - restWidth);
+      const y = PADDING + Math.min(stretch * SQUASH_PER_PX, MAX_SQUASH);
+      layer.current!.style.clipPath = `inset(${y}px ${box.clientWidth - right.at}px ${y}px ${left.at}px round 6px)`;
+    };
+
+    const tick = (now: number) => {
+      for (let remaining = Math.min(now - last, MAX_FRAME_MS); remaining > 0; remaining -= STEP_MS) {
+        const seconds = Math.min(remaining, STEP_MS) / 1000;
+        for (const edge of [left, right]) {
+          edge.speed += (edge.stiffness * (edge.to - edge.at) - edge.damping * edge.speed) * seconds;
+          edge.at += edge.speed * seconds;
+        }
+      }
+      last = now;
+      const moving = [left, right].some((edge) => Math.abs(edge.to - edge.at) > 0.1 || Math.abs(edge.speed) > 1);
+      if (!moving) for (const edge of [left, right]) Object.assign(edge, { at: edge.to, speed: 0 });
+      draw();
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+
+    moveToActive.current = (snap) => {
+      const tab = box.querySelector<HTMLElement>("[aria-current]");
+      if (!tab) {
+        delete box.dataset.ready;
+        return;
+      }
+      const start = tab.offsetLeft;
+      const end = start + tab.offsetWidth;
+      const goingRight = start > left.to;
+      restWidth = Math.max(right.to - left.to, tab.offsetWidth);
+      Object.assign(left, goingRight ? TAIL : LEAD, { to: start });
+      Object.assign(right, goingRight ? LEAD : TAIL, { to: end });
+
+      if (snap || !("ready" in box.dataset) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        for (const edge of [left, right]) Object.assign(edge, { at: edge.to, speed: 0 });
+        box.dataset.ready = "";
+        draw();
+      } else if (!frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    // Đổi cỡ (xoay máy, font tải xong) thì đặt ô vào đúng chỗ mới, không chạy hiệu ứng.
+    const resize = new ResizeObserver(() => moveToActive.current!(true));
+    resize.observe(box);
+    return () => {
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useLayoutEffect(() => moveToActive.current!(false), [active]);
 
   return (
-    <nav aria-label={label} className="flex rounded-lg border border-tide bg-abyss p-1 text-sm">
+    <nav ref={nav} aria-label={label} className="group/tabs relative flex rounded-lg border border-tide bg-abyss p-1 text-sm">
       {tabs.map(({ value, label, href }) => {
         const on = active === value;
         return (
@@ -54,16 +108,25 @@ export default function PillTabs({ tabs, current, label }: { tabs: PillTab[]; cu
             aria-current={on ? "page" : undefined}
             onClick={(e) => {
               if (on || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // mở tab mới thì giữ nguyên
-              from.current = pill.current?.getBoundingClientRect() ?? null; // đo cả khi đang chạy dở
               setActive(value);
             }}
-            className={`relative isolate rounded-md px-3 py-1.5 transition-colors duration-200 ${on ? "text-white" : "text-fog hover:text-bone"}`}
+            // Trước khi có JS thì tab đang chọn tự tô nền; sau đó lớp xanh bên dưới lo phần này.
+            className={`rounded-md px-3 py-1.5 transition-colors duration-200 ${
+              on ? "bg-lantern text-white group-data-ready/tabs:bg-transparent group-data-ready/tabs:text-fog" : "text-fog hover:text-bone"
+            }`}
           >
-            {on && <span ref={pill} aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 w-full rounded-md bg-lantern" />}
             {label}
           </Link>
         );
       })}
+      {/* Bản sao nhãn chữ trắng trên nền xanh, cắt bằng clip-path: chữ chỉ trắng đúng chỗ ô đang phủ. */}
+      <span ref={layer} aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-lantern p-1 text-white group-data-ready/tabs:flex">
+        {tabs.map(({ value, label }) => (
+          <span key={value} className="px-3 py-1.5">
+            {label}
+          </span>
+        ))}
+      </span>
     </nav>
   );
 }
