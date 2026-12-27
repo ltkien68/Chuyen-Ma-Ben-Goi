@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import HeroSlider from "@/components/story/HeroSlider";
 import SectionHeading from "@/components/story/SectionHeading";
 import StoryGrid from "@/components/story/StoryGrid";
@@ -18,7 +19,16 @@ export default async function HomePage() {
 
       <section>
         <SectionHeading title="Truyện mới nhất" note="Những câu chuyện vừa được kể">
-          <Link href="/truyen" className="text-sm text-wisp hover:underline">Xem tất cả</Link>
+          {/* Chữ và mũi tên chồng một ô nên rê chuột không làm xê dịch gì */}
+          <Link href="/truyen" className="group grid place-items-center py-1 text-sm text-wisp">
+            <span className="[grid-area:1/1] transition-[opacity,translate,filter] duration-200 ease-out group-hover:translate-x-2 group-hover:opacity-0 group-hover:blur-[2px] group-focus-visible:translate-x-2 group-focus-visible:opacity-0">
+              Xem tất cả
+            </span>
+            <ArrowRight
+              aria-hidden
+              className="size-5 [grid-area:1/1] -translate-x-2 opacity-0 blur-[2px] transition-[opacity,translate,filter] duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-hover:blur-none group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:blur-none"
+            />
+          </Link>
         </SectionHeading>
         <StoryGrid stories={latest} />
       </section>
