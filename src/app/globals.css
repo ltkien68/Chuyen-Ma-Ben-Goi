@@ -40,6 +40,8 @@
 
 html {
   color-scheme: dark;
+  /* Thanh cuộn: con trượt xanh của web, rãnh trùng màu nền */
+  scrollbar-color: var(--color-lantern) var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   /* Tới đỉnh hoặc đáy trang thì không kéo giãn/nảy thêm nữa (không làm header, footer bị kéo lệch) */
   overscroll-behavior-y: none;
